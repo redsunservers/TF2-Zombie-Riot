@@ -2308,6 +2308,9 @@ public Action Player_OnTakeDamageAlive_DeathCheck(int victim, int &attacker, int
 	if(RoundToCeil(damage) >= flHealth)
 	{
 		//PrintToConsole(victim, "[ZR] THIS IS DEBUG! IGNORE! Player_OnTakeDamageAlive_DeathCheck 3");
+		if(!Arena_Mode() && !PlayersLeftAlive(victim))
+			LastMannDiag_LethalHit(victim, damage, flHealth);
+
 		//the client has a suit, save them !!
 		if(HasSpecificBuff(victim, "Infinite Will"))
 		{
@@ -4038,6 +4041,36 @@ void SdkHooks_SetAndUpdateArmorClientText(int client)
 	DispatchKeyValue(ArmorText, "message", ch_ArmorText);
 }
 
+
+void LastMannDiag_LethalHit(int victim, float damage, int health)
+{
+	static float nextLog[MAXPLAYERS];
+	float engineTime = GetEngineTime();
+	if(nextLog[victim] > engineTime)
+		return;
+
+	nextLog[victim] = engineTime + 1.0;
+
+	char others[192];
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(client == victim || !IsClientInGame(client) || GetClientTeam(client) != 2 || IsFakeClient(client))
+			continue;
+
+		if(!IsPlayerAlive(client) || TeutonType[client] != TEUTON_NONE)
+			continue;
+
+		Format(others, sizeof(others), "%s %d(down %d, downs %d, late ok %d, in wave %d, called %d)", others, client, dieingstate[client], i_AmountDowned[client], b_AntiLateSpawn_Allow[client], WasHereSinceStartOfWave(client), HasSpecificBuff(client, "Call of the Heartbroken"));
+	}
+
+	if(!others[0])
+		strcopy(others, sizeof(others), " none");
+
+	LogMessage("[LMS-DIAG] lethal hit on %N (%d): damage %.0f, health %d, down %d, downs %d, save cooldown %.1f, specter %d | before %d, lastman %d, alone %d, applied %d | round state %d, setup %d, modifier %d, raid %d | other living players:%s",
+		victim, victim, damage, health, dieingstate[victim], i_AmountDowned[victim], f_OneShotProtectionTimer[victim] - GetGameTime(), SpecterCheckIfAutoRevive(victim),
+		LastMann_BeforeLastman, LastMann, b_IsAloneOnServer, applied_lastmann_buffs_once,
+		GameRules_GetRoundState(), Waves_InSetup(), ZR_Get_Modifier(), EntRefToEntIndex(RaidBossActive) != -1, others);
+}
 
 bool PlayersLeftAlive(int victim)
 {

@@ -391,6 +391,7 @@ ConVar zr_minibossconfig;
 ConVar zr_ignoremapconfig;
 ConVar CvarNoRoundStart;
 ConVar Cvar_VshMapFix;
+ConVar CvarMapPrefixes;
 ConVar CvarNoSpecialZombieSpawn;
 ConVar zr_disablerandomvillagerspawn;
 ConVar zr_waitingtime;
@@ -1182,8 +1183,36 @@ void ZR_MapStart()
 	MapFogEntity = INVALID_ENT_REFERENCE;
 }
 
-public void OnMapInit()
+bool ZR_IsOwnMap(const char[] mapName)
 {
+	if(!CvarMapPrefixes)
+		return true;
+
+	char list[256];
+	CvarMapPrefixes.GetString(list, sizeof(list));
+	TrimString(list);
+	if(!list[0])
+		return true;
+
+	int start = FindCharInString(mapName, '/', true) + 1;
+	char prefixes[16][32];
+	int count = ExplodeString(list, ";", prefixes, sizeof(prefixes), sizeof(prefixes[]));
+	for(int i; i < count; i++)
+	{
+		TrimString(prefixes[i]);
+		int length = strlen(prefixes[i]);
+		if(length && strncmp(mapName[start], prefixes[i], length, false) == 0)
+			return true;
+	}
+
+	return false;
+}
+
+public void OnMapInit(const char[] mapName)
+{
+	if(!ZR_IsOwnMap(mapName))
+		return;
+
 	bool fixUp = Cvar_VshMapFix.BoolValue;
 	if(fixUp)
 		OnMapInit_ZR();
@@ -2406,6 +2435,7 @@ void CheckAlivePlayers(int killed=0, int Hurtviasdkhook = 0, bool TestLastman = 
 
 	if(!rogue)
 	{
+		LogMessage("[LMS-DIAG] round lost: killed %d, last man applied %d, lastman %d, alone %d, living players %d", killed, applied_lastmann_buffs_once, LastMann, b_IsAloneOnServer, PlayersLeftAliveHere);
 		ForcePlayerLoss(false);
 	}
 
@@ -2422,6 +2452,9 @@ void CheckAlivePlayers(int killed=0, int Hurtviasdkhook = 0, bool TestLastman = 
 
 void TriggerLastmanLogic(int killed, int Hurtviasdkhook)
 {
+	if(!applied_lastmann_buffs_once)
+		LogMessage("[LMS-DIAG] last man starts: killed %d, hurt %d, alone %d", killed, Hurtviasdkhook, b_IsAloneOnServer);
+
 	static bool Died[MAXPLAYERS];
 	for(int client=1; client<=MaxClients; client++)
 	{
@@ -3094,6 +3127,7 @@ void ReviveAll(bool raidspawned = false,
 		return;
 
 	applied_lastmann_buffs_once = false;
+	Zero(f_OneShotProtectionTimer);
 	for(int client=1; client<=MaxClients; client++)
 	{
 		CheckClientLateJoin(client, false);
