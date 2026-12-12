@@ -320,6 +320,7 @@ public void HeartBroken_OnTakeDamage_Take(int victim, int &attacker, int &inflic
 	if(HasSpecificBuff(victim, "HB In Parry") && IsValidEnemy(victim, attacker, true, true))
 	{
 		LookAtTarget(victim, attacker);
+		Enmity_HeartbrokenCounter(attacker, victim);
 		RemoveSpecificBuff(victim, "HB In Parry");
 		ApplyStatusEffect(victim, victim, "HB Parried", 10.0);
 		SensalCauseKnockback(victim, attacker, 0.75, true);

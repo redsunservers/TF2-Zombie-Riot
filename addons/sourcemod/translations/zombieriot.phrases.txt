@@ -6411,6 +6411,10 @@
 	{
 		"en"		"Skip Sub-Roles in store"
 	}
+	"Always Show Enmity"
+	{
+		"en"		"Always Show Taunt"
+	}
 	"Fire Sale Wave"
 	{
 		"en"		"Fire sale! Every Item is 10％ off in the store during this wave."

@@ -206,6 +206,8 @@ public Action Gladiia_TimerS1L4(Handle timer, int client)
 					WeaponCharge[client] = Int_CooldownReductionDo(client, 24);
 				
 				int ValueCD = Int_CooldownReductionDo(client, 12);
+				if(ValueCD < 1)
+					ValueCD = 1;
 				PrintHintText(client, "Parting of the Great Ocean [%d / 2] {%ds}", WeaponCharge[client] / ValueCD, ValueCD - (WeaponCharge[client] % ValueCD));
 				
 			}
@@ -232,6 +234,8 @@ public Action Gladiia_TimerS1L7(Handle timer, int client)
 					WeaponCharge[client] = Int_CooldownReductionDo(client, 20);
 				
 				int ValueCD = Int_CooldownReductionDo(client, 10);
+				if(ValueCD < 1)
+					ValueCD = 1;
 				
 				PrintHintText(client, "Parting of the Great Ocean [%d / 2] {%ds}", WeaponCharge[client] / ValueCD, ValueCD - (WeaponCharge[client] % ValueCD));
 				
@@ -259,6 +263,8 @@ public Action Gladiia_TimerS1L8(Handle timer, int client)
 					WeaponCharge[client] = Int_CooldownReductionDo(client, 30);
 				
 				int ValueCD = Int_CooldownReductionDo(client, 10);
+				if(ValueCD < 1)
+					ValueCD = 1;
 				PrintHintText(client, "Parting of the Great Ocean [%d / 3] {%ds}", WeaponCharge[client] / ValueCD, ValueCD - (WeaponCharge[client] % ValueCD));
 				
 			}
@@ -285,6 +291,8 @@ public Action Gladiia_TimerS1L10(Handle timer, int client)
 					WeaponCharge[client] = Int_CooldownReductionDo(client, 24);
 				
 				int ValueCD = Int_CooldownReductionDo(client, 8);
+				if(ValueCD < 1)
+					ValueCD = 1;
 				
 				PrintHintText(client, "Parting of the Great Ocean [%d / 3] {%ds}", WeaponCharge[client] / ValueCD, ValueCD - (WeaponCharge[client] % ValueCD));
 				
@@ -421,6 +429,7 @@ static void PullAbilityM2(int client, int weapon, int slot, int cost, int streng
 
 		if(IsValidEnemy(client, entity, true))
 		{
+			Enmity_GladiiaPull(entity, client);
 			int weight = i_NpcWeight[entity];
 			if(weight < 0)
 				weight = 1;

@@ -1737,6 +1737,7 @@ public void ObjectGeneric_ClotTakeDamage_Post(int victim, int attacker, int infl
 	if(health < 0)
 	{
 		b_NpcHasDied[victim] = true;
+		Enmity_OnBuildingDestroyed(Owner);
 		DestroyBuildingDo(victim);
 		return;
 	}
@@ -1777,4 +1778,23 @@ bool IsPlayerSideBuilding(int building, int owner)
 		return true;
 
 	return false;
+}
+
+
+void ObjShared_KitEquipDestroyUnique(int owner)
+{
+	int entity = -1;
+	while((entity=FindEntityByClassname(entity, "obj_building")) != -1)
+	{
+		int BuildingOwner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+		if(BuildingOwner == owner)
+		{
+			if(FuncCanBuild[entity] == ObjectGeneric_CanBuildSentry ||
+			FuncCanBuild[entity] == ObjectGeneric_CanBuildBomb)
+			{
+				DestroyBuildingDo(entity);
+			}
+		}
+	}
+
 }

@@ -458,6 +458,8 @@ public float Player_OnTakeDamage_Ark(int victim, float &damage, int attacker, in
 		if(!CheckInHud())
 		{
 			float damage_reflected = damage;
+			if(!(damagetype & DMG_TRUEDAMAGE))
+				Enmity_ArkParry(attacker, victim, damage * 0.9);
 			if(Ark_AlreadyParried[victim] == 0 && Ark_Level[victim] == 3)
 			{
 				if(damage_reflected >= 500.0 && !Arena_Mode())

@@ -3761,6 +3761,7 @@ void WaveEndLogicExtra()
 void ResetAbilitiesWaveEnd()
 {
 	M3_AbilitiesWaveEnd();
+	Enmity_WaveEnd();
 	Specter_AbilitiesWaveEnd();	
 	Rapier_CashWaveEnd();
 	LeperResetUses();

@@ -235,6 +235,7 @@ public void Weapon_SeaRange_M2(int client, int weapon, bool crit, int slot)
 			fl_Extra_Damage[entity] = Attributes_Get(weapon, 2, 1.0);
 			CreateTimer(Arena_Mode() ? 35.0 : 95.0, Dweller_KillNPC, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
 			i_NpcOverrideAttacker[entity] = EntIndexToEntRef(client);
+			Enmity_DwellerSummon(entity);
 			b_ShowNpcHealthbar[entity] = true;
 		}
 	}
@@ -273,6 +274,7 @@ public void Weapon_SeaRangePap_M2(int client, int weapon, bool crit, int slot)
 			fl_Extra_Damage[entity] = Attributes_Get(weapon, 2, 1.0);
 			CreateTimer(Arena_Mode() ? 35.0 : 95.0, Dweller_KillNPC, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
 			i_NpcOverrideAttacker[entity] = EntIndexToEntRef(client);
+			Enmity_DwellerSummon(entity);
 			b_ShowNpcHealthbar[entity] = true;
 		}
 	}
@@ -320,6 +322,7 @@ public void Weapon_SeaRangePapFull_M2(int client, int weapon, bool crit, int slo
 			fl_Extra_Damage[entity] = Attributes_Get(weapon, 2, 1.0);
 			CreateTimer(Arena_Mode() ? 35.0 : 95.0, Dweller_KillNPC, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
 			i_NpcOverrideAttacker[entity] = EntIndexToEntRef(client);
+			Enmity_DwellerSummon(entity);
 			b_ShowNpcHealthbar[entity] = true;
 		}
 	}

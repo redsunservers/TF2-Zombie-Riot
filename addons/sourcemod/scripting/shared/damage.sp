@@ -454,6 +454,7 @@ stock bool Damage_PlayerVictim(int victim, int &attacker, int &inflictor, float 
 					case 3:
 						EmitSoundToClient(victim, "physics/metal/metal_box_impact_bullet3.wav", victim, SNDCHAN_STATIC, 60, _, 0.25, GetRandomInt(95,105));
 				}						
+				Enmity_OnArmorAbsorb(victim, attacker, armorEnt, damage * ArmorDmgRes);
 				if(RoundToCeil(damage * ArmorDmgRes) >= Armor_Charge[armorEnt])
 				{
 					int damage_received_after_calc;
@@ -2039,7 +2040,6 @@ static stock bool OnTakeDamageBackstab(int victim, int &attacker, int &inflictor
 					ApplyStatusEffect(attacker, attacker, "Backstab SpeedBonus", DurationSpeed);
 					
 #if defined ZR
-					CClotBody npc = view_as<CClotBody>(victim);
 
 					if(b_FaceStabber[attacker] || i_NpcIsABuilding[victim] || IsEntityTowerDefense(victim))
 						damage *= 0.40; //extra delay.
@@ -2047,10 +2047,7 @@ static stock bool OnTakeDamageBackstab(int victim, int &attacker, int &inflictor
 					
 					bool IsTargeter = false;
 #if defined ZR
-					if(attacker == npc.m_iTarget)
-					{
-						IsTargeter = true;
-					}
+					IsTargeter = true;
 #endif
 
 					if(f_BackstabBossDmgPenalty[weapon] != 1.0)

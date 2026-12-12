@@ -341,6 +341,7 @@ methodmap BarrackBody < CClotBody
 		FormatEx(c_HeadPlaceAttachmentGibName[npc.index], sizeof(c_HeadPlaceAttachmentGibName[]), "head");
 
 		BarrackOwner[npc.index] = client > 0 ? GetClientUserId(client) : 0;
+		Enmity_SetMinionBase(npc.index, ParticleModelPath);
 		FireRateBonus[npc.index] = 1.0;
 		DamageBonus[npc.index] = 1.0;
 		CommandOverride[npc.index] = -1;

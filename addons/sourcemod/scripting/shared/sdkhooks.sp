@@ -1166,6 +1166,10 @@ public void OnPostThink(int client)
 					}
 				}
 				
+	#if defined ZR
+				if(Enmity_HudText(client, buffer, sizeof(buffer), had_An_ability))
+					had_An_ability = true;
+	#endif
 	#if defined RPG
 				//Form res
 				float percentage = 1.0;
@@ -2456,6 +2460,7 @@ public Action Player_OnTakeDamageAlive_DeathCheck(int victim, int &attacker, int
 
 				Dungeon_PlayerDowned(victim);
 				Gunsaw_Monologue_OnDowned(victim);
+				Enmity_OnPlayerDowned(victim);
 				
 				ApplyRapidSuturing(victim);
 				ExtinguishTargetDebuff(victim);
@@ -3975,7 +3980,7 @@ void SdkHooks_SetAndUpdateArmorClientText(int client)
 	if(!IsValidEntity(ArmorText))
 	{
 		float Offset[3];
-		Offset[2] += 95.0;
+		Offset[2] += 105.0;
 		
 		ArmorText = SpawnFormattedWorldText("----",Offset, 10, {0,0,0,0}, client);
 		DispatchKeyValue(ArmorText, "font", "1");
@@ -4038,6 +4043,7 @@ void SdkHooks_SetAndUpdateArmorClientText(int client)
 	Format(sColor, sizeof(sColor), " %d %d %d %d ", HealthColour[0], HealthColour[1], HealthColour[2], HealthColour[3]);
 
 	DispatchKeyValue(ArmorText,	 "color", sColor);
+	Format(ch_ArmorText, sizeof(ch_ArmorText), "%d\n%s", ArmorCurrent, ch_ArmorText);
 	DispatchKeyValue(ArmorText, "message", ch_ArmorText);
 }
 

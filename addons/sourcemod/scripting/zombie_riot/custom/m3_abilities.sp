@@ -161,6 +161,18 @@ public void M3_Abilities(int client)
 		{
 			MorphineShot(client);
 		}
+		case 9:
+		{
+			Enmity_GearBanter(client);
+		}
+		case 10:
+		{
+			Enmity_GearScream(client);
+		}
+		case 11:
+		{
+			Enmity_GearStance(client);
+		}
 	}
 }
 
@@ -1742,6 +1754,11 @@ void UnequipQuantumSet(int client)
 {
 	Store_RemoveSpecificItem(client, "Quantum Repeater");
 	Store_RemoveSpecificItem(client, "Quantum Nanosaber");
+}
+
+void SetAbilityCooldownM3(int client, float duration)
+{
+	ability_cooldown[client] = GetGameTime() + duration;
 }
 
 public float GetAbilityCooldownM3(int client)
