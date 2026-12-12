@@ -850,6 +850,10 @@ void StatusEffect_OnTakeDamage_TakenPositive(int victim, int attacker, float &da
 			Call_Finish(DamageToNegate);
 		}
 
+#if defined ZR
+		if(DamageToNegate < 1.0 && !CheckInHud())
+			Enmity_OnBuffMitigation(victim, attacker, damage * (1.0 - DamageToNegate), Apply_StatusEffect.TotalOwners);
+#endif
 		if(!Apply_MasterStatusEffect.ShouldScaleWithPlayerCount || Apply_StatusEffect.TotalOwners[victim])
 		{
 			damage *= DamageToNegate;

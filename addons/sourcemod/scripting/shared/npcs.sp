@@ -1474,6 +1474,9 @@ public void NPC_OnTakeDamage_Post(int victim, int attacker, int inflictor, float
 			Calculate_And_Display_hp(attacker, victim, Damageaftercalc, false);
 		}
 		OnPostAttackUniqueWeapon(attacker, victim, weapon, i_HexCustomDamageTypes[victim]);
+#if defined ZR
+		Enmity_OnNpcDamaged(victim, attacker, inflictor, weapon, Damageaftercalc, damagetype);
+#endif
 #endif
 		//Do not show this event if they are attacked with DOT. Earls bleedin.
 	//	if(!(i_HexCustomDamageTypes[victim] & ZR_DAMAGE_DO_NOT_APPLY_BURN_OR_BLEED))

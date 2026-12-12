@@ -3739,6 +3739,10 @@
 	{
 		"en"	"Deal up to 90％ more damage,\ntaking damage worth 1/10 of your max HP reduces this bonus by 25％,\nregain 1％ damage bonus every second,\nThe damage bonus can go into the negatives capping at -50％\nThis Level Perk is only active while holding a Melee DPS weapon."
 	}
+	"Soul Of Hate Desc"
+	{
+		"en"	"Gain +2000 \"taunt\" which increases enemy aggression towards you"
+	}
 	"Soul of Ruina Desc"
 	{
 		"en"	"Half the distance you gain Mana Recharge but triple its effect.\nThis Level Perk is only active while holding a Mage weapon."
@@ -3855,6 +3859,10 @@
 	{
 		"en"	"You can now see the armor of fellow allies via a bar above their head."
 		"ko"	"이제 머리 위의 바를 통해 아군들의 아머를 확인할 수 있습니다."
+	}
+	"Enmity Visualiser Desc"
+	{
+		"en"	"-Shows the taunt level of all allies represented by a bar\n-The more full the bar, the higher the taunt where the player with the fullest bar has the highest taunt on the team currently."
 	}
 	"Building Health Forcer Desc"
 	{
@@ -5105,6 +5113,18 @@
 		"en"	"A device that revives a random dead teammate, recharging through healing.\nThe maximum charge increases with the amount of healing rate"
 		"ko"	"치료를 통해 충전되는 죽은 아군 1명을 무작위로 되살리는 장치입니다.\n최대 충전량은 늘어난 치료량에 따라 증가됩니다."
 		"it"	"Un dispositivo che riporta in vita un compagno di squadra morto a caso, ricaricandosi attraverso la guarigione.\nLa carica massima aumenta con l'ammontare del tasso di guarigione."
+	}
+	"Uncheerful Banter Desc"
+	{
+		"en"	"-The enemy you are currently pointed at gains aggro priority towards you\n-Holding Crouch while attempting to use this will instead give your aggro to the teammate in your crosshairs"
+	}
+	"Hateful Scream Desc"
+	{
+		"en"	"-The enemies currently in a 500 hu radius gains aggro priority towards you"
+	}
+	"Unoffensive Stance Desc"
+	{
+		"en"	"-The enemies currently in a 1000 hu radius lose aggro priority towards you"
 	}
 	"Reconstructive Teleporter Desc"
 	{

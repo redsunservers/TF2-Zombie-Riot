@@ -310,6 +310,9 @@ enum struct ItemInfo
 	float WeaponVolumeRange;
 	
 	int Attack3AbilitySlot;
+	float Enmity;
+	float EnmityBurning;
+	float EnmityBleeding;
 	bool VisualDescOnly;
 	
 	int SpecialAdditionViaNonAttribute; //better then spamming attribs.
@@ -398,6 +401,15 @@ enum struct ItemInfo
 		
 		Format(buffer, sizeof(buffer), "%sbackstab_dmg_multi", prefix);
 		this.BackstabDMGMulti		= kv.GetFloat(buffer, 0.0);
+
+		Format(buffer, sizeof(buffer), "%senmity", prefix);
+		this.Enmity = kv.GetFloat(buffer, kv.GetFloat("enmity", 0.0));
+
+		Format(buffer, sizeof(buffer), "%senmity_burning", prefix);
+		this.EnmityBurning = kv.GetFloat(buffer, kv.GetFloat("enmity_burning", 0.0));
+
+		Format(buffer, sizeof(buffer), "%senmity_bleeding", prefix);
+		this.EnmityBleeding = kv.GetFloat(buffer, kv.GetFloat("enmity_bleeding", 0.0));
 		
 		Format(buffer, sizeof(buffer), "%sheal_over_this_time", prefix);
 		this.BackstabHealOverThisTime		= kv.GetFloat(buffer, 0.0);
@@ -818,6 +830,8 @@ enum struct Item
 	char RoleShowName[64];
 	int RoleOpenStage;
 	bool RoleGrigori;
+
+	bool RoleStrict;
 
 	int StarterCost;
 	
@@ -2018,6 +2032,7 @@ void Store_Reset()
 		CashSpentLoadout[c] = 0;
 		Store_RoleResetClient(c);
 		LevelPerks_ResetClient(c);
+		Enmity_ResetClient(c);
 	}
 	static Item item;
 	int length = StoreItems.Length;
@@ -2388,6 +2403,7 @@ void Store_ResetClient(int client)
 	CashSpentLoadout[client] = 0;
 	Store_RoleResetClient(client);
 	LevelPerks_ResetClient(client);
+	Enmity_ResetClient(client);
 	StarterCashMode[client] = true;
 	if(CvarInfiniteCash.BoolValue || PapModeDo == PAP_MODE_BUILDING_ONLY)
 	{
@@ -2669,6 +2685,17 @@ public void ReShowSettingsHud(int client)
 		}
 		menu2.AddItem("-94", buffer);
 	}
+
+	Format(buffer, sizeof(buffer), "%T", "Always Show Enmity", client);
+	if(b_AlwaysShowEnmity[client])
+	{
+		Format(buffer, sizeof(buffer), "%s %s", buffer, "[X]");
+	}
+	else
+	{
+		Format(buffer, sizeof(buffer), "%s %s", buffer, "[ ]");
+	}
+	menu2.AddItem("-87", buffer);
 
 	Format(buffer, sizeof(buffer), "%T", "See Tutorial Again", client);
 	Format(buffer, sizeof(buffer), "%s", buffer);
@@ -3098,6 +3125,11 @@ public int Settings_MenuPage(Menu menu, MenuAction action, int client, int choic
 				case -94:
 				{
 					b_SkipSubRoles[client] = !b_SkipSubRoles[client];
+					ReShowSettingsHud(client);
+				}
+				case -87:
+				{
+					b_AlwaysShowEnmity[client] = !b_AlwaysShowEnmity[client];
 					ReShowSettingsHud(client);
 				}
 				case -95:
@@ -6605,6 +6637,8 @@ void Store_GiveAllInternal(int client, int health, bool removeWeapons = false, b
 	b_SoulSeverance[client] = false;
 	b_AmmoVacuum[client] = false;
 	b_SoulIrln[client] = false;
+	Enmity_SoulOfHate(client, false);
+	Enmity_Visualiser(client, false);
 	b_Reinforce[client] = false;
 	i_MaxSupportBuildingsLimit[client] = 0;
 	b_PlayerWasAirbornKnockbackReduction[client] = 0;
@@ -7028,6 +7062,7 @@ int Store_GiveItem(int client, int index, bool &use=false, bool &found=false, bo
 					f_Weapon_BackwardsWalkPenalty[entity] 		= info.Backwards_Walk_Penalty;
 					f_BackstabCooldown[entity] 					= info.BackstabCD;
 					f_BackstabDmgMulti[entity] 					= info.BackstabDMGMulti;
+					Enmity_WeaponSet(entity, info.Enmity, info.EnmityBurning, info.EnmityBleeding);
 					f_BackstabHealOverThisDuration[entity] 				= info.BackstabHealOverThisTime;
 					f_BackstabHealTotal[entity] 				= info.BackstabHealTotal;
 					b_BackstabLaugh[entity] 					= info.BackstabLaugh;
@@ -7213,6 +7248,10 @@ int Store_GiveItem(int client, int index, bool &use=false, bool &found=false, bo
 							b_AmmoVacuum[client] = true;
 						case 23:
 							b_SoulIrln[client] = true;
+						case 24:
+							Enmity_SoulOfHate(client, true);
+						case 25:
+							Enmity_Visualiser(client, true);
 					}
 					if(info.SpecialAdditionViaNonAttribute == 14)
 					{
@@ -8539,6 +8578,33 @@ int Store_HeldWeaponRole(int client)
 	return ClientRole[client];
 }
 
+int Store_EnmityRole(int client)
+{
+	if(Store_RolesEnabled())
+		return ClientRole[client];
+
+	if(!StoreItems)
+		return ROLE_NONE;
+
+	int role, sub, extra;
+	bool addon;
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if(weapon > MaxClients && weapon < MAXENTITIES && StoreWeapon[weapon] > 0)
+	{
+		role = Store_RoleOfOwned(client, StoreWeapon[weapon], sub, extra, addon);
+		if(addon)
+			role = ROLE_NONE;
+	}
+
+	if(!role)
+	{
+		int source = Store_RoleFirstEquipped(client);
+		if(source > 0)
+			role = Store_RoleOfOwned(client, source, sub, extra, addon);
+	}
+	return role;
+}
+
 
 int GetAmmoType_WeaponPrimary(int weapon)
 {
@@ -9129,6 +9195,8 @@ static void Store_RoleReadItemKeys(KeyValues kv, Item item)
 	kv.GetString("role_name", item.RoleShowName, sizeof(item.RoleShowName));
 
 	item.RoleGrigori = view_as<bool>(kv.GetNum("role_grigori"));
+
+	item.RoleStrict = view_as<bool>(kv.GetNum("role_strict"));
 
 	kv.GetString("role_open_stage", buffer, sizeof(buffer));
 	if(StrEqual(buffer, "upgrade", false))
@@ -9759,6 +9827,14 @@ static void Store_RoleCountAll()
 
 static bool Store_RoleAllows(int client, Item item, bool locked, int role)
 {
+	if(item.RoleStrict && !item.Owned[client])
+	{
+		if(locked && role && (item.RoleMask & (1 << role)))
+			return true;
+
+		return view_as<bool>(item.RoleMask & (1 << Store_EnmityRole(client)));
+	}
+
 	if(!locked || item.Owned[client])
 		return true;
 	
@@ -9810,6 +9886,9 @@ static bool Store_RoleSellFirst(int client, int index, Item item)
 
 static bool Store_RoleCanBuy(int client, int index, Item item)
 {
+	if(item.RoleStrict && !Store_RolesEnabled() && !item.Owned[client] && !(item.RoleMask & (1 << Store_EnmityRole(client))))
+		return false;
+
 	if(!Store_RolesEnabled())
 		return true;
 	

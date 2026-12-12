@@ -548,6 +548,7 @@ public void Vamp_Knife_Touch(int entity, int target)
 		int weapon = EntRefToEntIndex(i_WandWeapon[entity]);
 
 		float Dmg_Force[3]; CalculateDamageForce(vecForward, 10000.0, Dmg_Force);
+		Enmity_VampireKnife(target, owner, false);
 		SDKHooks_TakeDamage(target, owner, owner, f_WandDamage[entity], DMG_CLUB, weapon, Dmg_Force, Entity_Position);	// 2048 is DMG_NOGIB?
 		if(IsValidEntity(particle))
 		{
@@ -620,6 +621,7 @@ public bool Vamp_CleaverHit(int entity, int target)
 	}
 	else
 	{
+		Enmity_VampireKnife(target, owner, true);
 		SDKHooks_TakeDamage(target, owner, owner, dmg, DMG_CLUB, weapon, Dmg_Force, Entity_Position);	// 2048 is DMG_NOGIB?
 		
 		int particle = EntRefToEntIndex(i_WandParticle[entity]);

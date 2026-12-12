@@ -435,6 +435,7 @@ public void Fusion_Melee_Nearl_Radiant_Knight(int client, int weapon, bool crit,
 				int spawn_index = NPC_CreateByName("npc_nearl_sword", -1, fPos, fAng, GetTeam(client));
 				if(spawn_index > MaxClients)
 				{
+					Enmity_NearlSword(spawn_index);
 
 					float Duration_Stun = 1.2;
 					float Duration_Stun_Boss = 0.6;

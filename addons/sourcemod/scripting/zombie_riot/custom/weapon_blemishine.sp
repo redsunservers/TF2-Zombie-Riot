@@ -208,6 +208,7 @@ void BlemishineAbilityHit(int entity, int victim, float damage, int weapon)
 	}	
 
 	FreezeNpcInTime(victim, StunDuration);
+	Enmity_SteelDagger(victim, entity);
 }
 
 void BlemishineAbilityHit2(int entity, int victim, float damage, int weapon)
@@ -223,6 +224,7 @@ void BlemishineAbilityHit2(int entity, int victim, float damage, int weapon)
 	}	
 
 	FreezeNpcInTime(victim, StunDuration);
+	Enmity_SteelDagger(victim, entity);
 }
 void BlemishineAbilityHit3(int entity, int victim, float damage, int weapon)
 {
@@ -237,6 +239,7 @@ void BlemishineAbilityHit3(int entity, int victim, float damage, int weapon)
 	}	
 
 	FreezeNpcInTime(victim, StunDuration);
+	Enmity_SteelDagger(victim, entity);
 }
 public float Player_OnTakeDamage_Blemishine(int victim, int attacker, float &damage, int damagetype)
 {

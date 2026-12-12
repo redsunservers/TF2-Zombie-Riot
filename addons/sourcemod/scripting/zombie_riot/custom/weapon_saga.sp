@@ -196,6 +196,8 @@ public Action Saga_Timer2(Handle timer, int client)
 					WeaponCharge[client] = Int_CooldownReductionDo(client, 32);
 				
 				int ValueCD = Int_CooldownReductionDo(client, 16);
+				if(ValueCD < 1)
+					ValueCD = 1;
 				PrintHintText(client, "Cleansing Evil [%d / 2] {%ds}", WeaponCharge[client] / ValueCD, ValueCD - (WeaponCharge[client] % ValueCD));
 				
 			}
@@ -222,6 +224,8 @@ public Action Saga_Timer3(Handle timer, int client)
 					WeaponCharge[client] = Int_CooldownReductionDo(client, 39);
 				
 				int ValueCD = Int_CooldownReductionDo(client, 13);
+				if(ValueCD < 1)
+					ValueCD = 1;
 				PrintHintText(client, "Cleansing Evil [%d / 3] {%ds}", WeaponCharge[client] / ValueCD, ValueCD - (WeaponCharge[client] % ValueCD));
 				
 			}

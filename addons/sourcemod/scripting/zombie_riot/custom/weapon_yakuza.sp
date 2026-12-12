@@ -102,6 +102,14 @@ bool Yakuza_IsBeastMode(int client)
 	return true;
 }
 
+bool Yakuza_IsRushMode(int client)
+{
+	if(WeaponTimer[client] == null)
+		return false;
+
+	return WeaponStyle[client] == Style_Rush;
+}
+
 // Is this player a Yakuza
 bool Yakuza_IsNotInJoint(int client)
 {

@@ -515,6 +515,7 @@ bool StarterCashMode[MAXPLAYERS] = {true, ...};
 bool b_ClassicStarterStore[MAXPLAYERS];
 bool b_ClassicMainStore[MAXPLAYERS];
 bool b_SkipSubRoles[MAXPLAYERS];
+bool b_AlwaysShowEnmity[MAXPLAYERS];
 int Scrap[MAXPLAYERS];
 int PlayStreak[MAXPLAYERS];
 int Ammo_Count_Ready;
@@ -789,6 +790,7 @@ char s_MissionClient[64]; // Who hired us for the current job
 #include "custom/addons/weapon_flare.sp"
 #include "custom/addons/weapon_wand_freeze.sp"
 #include "custom/addons/level_perks.sp"
+#include "custom/addons/enmity.sp"
 
 void ZR_PluginLoad()
 {
@@ -800,6 +802,7 @@ void ZR_PluginStart()
 	LoadTranslations("zombieriot.phrases.zombienames");
 	LoadTranslations("zombieriot.phrases.npctalk");
 	
+	Enmity_PluginStart();
 	RegServerCmd("zr_reloadnpcs", OnReloadCommand, "Reload NPCs");
 	RegServerCmd("sm_reloadnpcs", OnReloadCommand, "Reload NPCs", FCVAR_HIDDEN);
 
@@ -1440,6 +1443,7 @@ void ZR_ClientDisconnect(int client)
 	b_ClassicStarterStore[client] = false;
 	b_ClassicMainStore[client] = false;
 	b_SkipSubRoles[client] = false;
+	b_AlwaysShowEnmity[client] = false;
 }
 
 public void OnMapInit_ZR()
@@ -2956,6 +2960,7 @@ stock void GiveArmorViaPercentage(int client, float multiplyier, float MaxMulti,
 	if(ArmorGiver > 0 && ArmorToGive > 0.0)
 	{
 		ApplyArmorEvent(client, RoundToNearest(ArmorToGive), ArmorGiver);
+		Enmity_OnArmorGiven(client, ArmorGiver, ArmorToGive);
 	}
 	
 }
