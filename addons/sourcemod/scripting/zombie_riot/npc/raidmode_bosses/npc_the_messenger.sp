@@ -82,7 +82,7 @@ static float f_MessengerSpeedUp[MAXENTITIES];
 static float f_messenger_cutscene_necksnap[MAXENTITIES];
 static int NPCId;
 
-#define MESSENGER_FIREBALL_OUTLINE_SCALE 3.5
+#define MESSENGER_FIREBALL_OUTLINE_SCALE 5.5
 static int MessengerFireballTarget[MAXENTITIES];
 static int MessengerFireballViewer[MAXENTITIES];
 
