@@ -78,6 +78,11 @@ static void AmmoBoxTouch(int entity, int target)
 	}
 	Set_HitDetectionCooldown(entity, target, GetGameTime() + (0.1));
 
+	AmmoBoxVacuumUse(entity, target);
+}
+
+static void AmmoBoxVacuumUse(int entity, int target)
+{
 	ObjectAmmobox npc = view_as<ObjectAmmobox>(entity);
 	if(!ClotCanUse(npc, target))
 		return;
@@ -102,9 +107,26 @@ static void AmmoBoxTouch(int entity, int target)
 	ClotInteract(target, -1, npc);
 }
 
+static void AmmoBoxMountedVacuum(int entity)
+{
+	int target = EntRefToEntIndex(Building_Mounted[entity]);
+	if(target < 1 || target > MaxClients)
+		return;
+
+	if(!b_AmmoVacuum[target] || !b_AmmoVacuumMounted[target])
+		return;
+
+	if(!IsPlayerAlive(target) || TeutonType[target] != TEUTON_NONE || dieingstate[target] != 0)
+		return;
+
+	AmmoBoxVacuumUse(entity, target);
+}
+
 
 static void ClotThink(ObjectAmmobox npc)
 {
+	AmmoBoxMountedVacuum(npc.index);
+
 	if(npc.m_flAttackHappens)
 	{
 		float gameTime = GetGameTime(npc.index);

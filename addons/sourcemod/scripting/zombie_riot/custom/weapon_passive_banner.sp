@@ -20,6 +20,17 @@ float BannerDefaultRange(bool normal = false)
 		return 715.0;
 }
 
+static void Banner_ShowRing(int client, float BannerPos[3])
+{
+	spawnRing_Vectors(BannerPos, BannerDefaultRange(true) * 2.0, 0.0, 0.0, 5.0, "materials/sprites/laserbeam.vmt", 200, 50, 50, 125, 1, 0.11, 5.0, 1.1, 5, _, client);
+	int team = GetTeam(client);
+	for(int viewer = 1; viewer <= MaxClients; viewer++)
+	{
+		if(viewer != client && b_FriendlyBanners[viewer] && IsClientInGame(viewer) && GetTeam(viewer) == team)
+			spawnRing_Vectors(BannerPos, BannerDefaultRange(true) * 2.0, 0.0, 0.0, 5.0, "materials/sprites/laserbeam.vmt", 200, 50, 50, 125, 1, 0.11, 5.0, 1.1, 5, _, viewer);
+	}
+}
+
 enum
 {
 	BuffBanner = 1,
@@ -78,7 +89,7 @@ public Action Timer_Management_Banner(Handle timer, DataPack pack)
 	float BannerPos[3];
 	float targPos[3];
 	GetClientAbsOrigin(client, BannerPos);
-	spawnRing_Vectors(BannerPos, BannerDefaultRange(true) * 2.0, 0.0, 0.0, 5.0, "materials/sprites/laserbeam.vmt", 200, 50, 50, 125, 1, 0.11, 5.0, 1.1, 5, _, client);	
+	Banner_ShowRing(client, BannerPos);
 	for(int ally=1; ally<=MaxClients; ally++)
 	{
 		if(IsClientInGame(ally) && IsPlayerAlive(ally) && GetTeam(ally) == GetTeam(client))
@@ -156,7 +167,7 @@ public Action Timer_Management_Banner_1(Handle timer, DataPack pack)
 		float BannerPos[3];
 		float targPos[3];
 		GetClientAbsOrigin(client, BannerPos);
-		spawnRing_Vectors(BannerPos, BannerDefaultRange(true) * 2.0, 0.0, 0.0, 5.0, "materials/sprites/laserbeam.vmt", 200, 50, 50, 125, 1, 0.11, 5.0, 1.1, 5, _, client);	
+		Banner_ShowRing(client, BannerPos);
 		for(int ally=1; ally<=MaxClients; ally++)
 		{
 			if(IsClientInGame(ally) && IsPlayerAlive(ally) && GetTeam(ally) == GetTeam(client))
@@ -237,7 +248,7 @@ public Action Timer_Management_Banner_2(Handle timer, DataPack pack)
 		float BannerPos[3];
 		float targPos[3];
 		GetClientAbsOrigin(client, BannerPos);
-		spawnRing_Vectors(BannerPos, BannerDefaultRange(true) * 2.0, 0.0, 0.0, 5.0, "materials/sprites/laserbeam.vmt", 200, 50, 50, 125, 1, 0.11, 5.0, 1.1, 5, _, client);	
+		Banner_ShowRing(client, BannerPos);
 		for(int ally=1; ally<=MaxClients; ally++)
 		{
 			if(IsClientInGame(ally) && IsPlayerAlive(ally) && GetTeam(ally) == GetTeam(client))
@@ -301,7 +312,7 @@ public Action Timer_AncientBannerGlobal(Handle timer)
 			float BannerPos[3];
 			float targPos[3];
 			GetClientAbsOrigin(client, BannerPos);
-			spawnRing_Vectors(BannerPos, BannerDefaultRange(true) * 2.0, 0.0, 0.0, 5.0, "materials/sprites/laserbeam.vmt", 200, 50, 50, 125, 1, 0.11, 5.0, 1.1, 5, _, client);	
+			Banner_ShowRing(client, BannerPos);
 			for(int ally=1; ally<=MaxClients; ally++)
 			{
 				if(IsClientInGame(ally) && IsPlayerAlive(ally) && GetTeam(ally) == GetTeam(client))

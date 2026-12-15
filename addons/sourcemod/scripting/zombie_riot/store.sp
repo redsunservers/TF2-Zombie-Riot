@@ -2697,6 +2697,28 @@ public void ReShowSettingsHud(int client)
 	}
 	menu2.AddItem("-87", buffer);
 
+	Format(buffer, sizeof(buffer), "%T", "Enable Friendly Banners", client);
+	if(b_FriendlyBanners[client])
+	{
+		Format(buffer, sizeof(buffer), "%s %s", buffer, "[X]");
+	}
+	else
+	{
+		Format(buffer, sizeof(buffer), "%s %s", buffer, "[ ]");
+	}
+	menu2.AddItem("-88", buffer);
+
+	Format(buffer, sizeof(buffer), "%T", "Ammo Vacuum Uses Mounted Ammo", client);
+	if(b_AmmoVacuumMounted[client])
+	{
+		Format(buffer, sizeof(buffer), "%s %s", buffer, "[X]");
+	}
+	else
+	{
+		Format(buffer, sizeof(buffer), "%s %s", buffer, "[ ]");
+	}
+	menu2.AddItem("-89", buffer);
+
 	Format(buffer, sizeof(buffer), "%T", "See Tutorial Again", client);
 	Format(buffer, sizeof(buffer), "%s", buffer);
 	menu2.AddItem("-95", buffer);
@@ -3130,6 +3152,16 @@ public int Settings_MenuPage(Menu menu, MenuAction action, int client, int choic
 				case -87:
 				{
 					b_AlwaysShowEnmity[client] = !b_AlwaysShowEnmity[client];
+					ReShowSettingsHud(client);
+				}
+				case -88:
+				{
+					b_FriendlyBanners[client] = !b_FriendlyBanners[client];
+					ReShowSettingsHud(client);
+				}
+				case -89:
+				{
+					b_AmmoVacuumMounted[client] = !b_AmmoVacuumMounted[client];
 					ReShowSettingsHud(client);
 				}
 				case -95:

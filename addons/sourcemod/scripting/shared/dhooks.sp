@@ -524,6 +524,9 @@ public Action FixVelocityStandStillRocket(Handle Timer, int ref)
 public void ApplyExplosionDhook_Fireball(int entity)
 {
 	g_DHookFireballExplode.HookEntity(Hook_Pre, entity, DHook_FireballExplodePre);
+#if defined ZR
+	g_DHookFireballExplode.HookEntity(Hook_Post, entity, DHook_FireballExplodePost);
+#endif
 // g_DHookFireballExplode
 }
 
@@ -713,6 +716,31 @@ void DoGrenadeExplodeLogic(int entity)
 	}
 }
 
+#if defined ZR
+static float FireballAllyVelocity[MAXPLAYERS+1][3];
+static bool FireballAllyKept[MAXPLAYERS+1];
+static int FireballAllyOwner;
+
+static void FireballAllyPush_Save(int entity, int owner)
+{
+	FireballAllyOwner = 0;
+	if(owner < 1 || owner > MaxClients || !IsClientInGame(owner))
+		return;
+
+	FireballAllyOwner = owner;
+	int team = GetTeam(owner);
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		FireballAllyKept[client] = false;
+		if(client == owner || !IsClientInGame(client) || !IsPlayerAlive(client) || GetTeam(client) != team)
+			continue;
+
+		GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", FireballAllyVelocity[client]);
+		FireballAllyKept[client] = true;
+	}
+}
+#endif
+
 public MRESReturn DHook_FireballExplodePre(int entity)
 {
 	int owner = GetOwnerLoop(entity);
@@ -744,8 +772,38 @@ public MRESReturn DHook_FireballExplodePre(int entity)
 #endif
 	}
 
+#if defined ZR
+	FireballAllyPush_Save(entity, owner);
+#endif
 	return MRES_Ignored;
 }
+
+#if defined ZR
+public MRESReturn DHook_FireballExplodePost(int entity)
+{
+	if(FireballAllyOwner < 1)
+		return MRES_Ignored;
+
+	float velocity[3];
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!FireballAllyKept[client])
+			continue;
+
+		FireballAllyKept[client] = false;
+		if(!IsClientInGame(client) || !IsPlayerAlive(client))
+			continue;
+
+		GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", velocity);
+		if(velocity[0] == FireballAllyVelocity[client][0] && velocity[1] == FireballAllyVelocity[client][1] && velocity[2] == FireballAllyVelocity[client][2])
+			continue;
+
+		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, FireballAllyVelocity[client]);
+	}
+	FireballAllyOwner = 0;
+	return MRES_Ignored;
+}
+#endif
 
 public MRESReturn DHook_RocketExplodePre(int entity, DHookParam params)
 {

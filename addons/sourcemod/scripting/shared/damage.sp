@@ -454,7 +454,6 @@ stock bool Damage_PlayerVictim(int victim, int &attacker, int &inflictor, float 
 					case 3:
 						EmitSoundToClient(victim, "physics/metal/metal_box_impact_bullet3.wav", victim, SNDCHAN_STATIC, 60, _, 0.25, GetRandomInt(95,105));
 				}						
-				Enmity_OnArmorAbsorb(victim, attacker, armorEnt, damage * ArmorDmgRes);
 				if(RoundToCeil(damage * ArmorDmgRes) >= Armor_Charge[armorEnt])
 				{
 					int damage_received_after_calc;
