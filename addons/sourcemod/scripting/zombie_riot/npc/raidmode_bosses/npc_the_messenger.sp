@@ -82,6 +82,10 @@ static float f_MessengerSpeedUp[MAXENTITIES];
 static float f_messenger_cutscene_necksnap[MAXENTITIES];
 static int NPCId;
 
+#define MESSENGER_FIREBALL_OUTLINE_SCALE 3.5
+static int MessengerFireballTarget[MAXENTITIES];
+static int MessengerFireballViewer[MAXENTITIES];
+
 void TheMessenger_OnMapStart_NPC()
 {
 	NPCData data;
@@ -1358,6 +1362,53 @@ public void TheMessenger_Rocket_Particle_StartTouch(int entity, int target)
 
 
 
+public void TheMessenger_GroupFireball_StartTouch(int entity, int target)
+{
+	if(target > 0 && target != EntRefToEntIndex(MessengerFireballTarget[entity]))
+	{
+		return;
+	}
+	TheMessenger_Rocket_Particle_StartTouch(entity, target);
+}
+
+static void MessengerFireball_Outline(int projectile, int target)
+{
+	if(target < 1 || target > MaxClients || AtEdictLimit(EDICT_EFFECT))
+		return;
+
+	int prop = CreateEntityByName("tf_taunt_prop");
+	if(!IsValidEntity(prop))
+		return;
+
+	float pos[3];
+	GetAbsOrigin(projectile, pos);
+	TeleportEntity(prop, pos);
+	DispatchSpawn(prop);
+	SetEntityModel(prop, ENERGY_BALL_MODEL);
+	SetEntPropFloat(prop, Prop_Send, "m_flModelScale", MESSENGER_FIREBALL_OUTLINE_SCALE);
+	SetEntProp(prop, Prop_Send, "m_fEffects", GetEntProp(prop, Prop_Send, "m_fEffects")|EF_NOSHADOW);
+	SetEntityRenderMode(prop, RENDER_TRANSCOLOR);
+	SetEntityRenderColor(prop, 255, 255, 255, 1);
+	SetEntProp(prop, Prop_Send, "m_bGlowEnabled", true);
+	SetVariantColor(view_as<int>({255, 255, 255, 255}));
+	AcceptEntityInput(prop, "SetGlowColor");
+	MakeObjectIntangeable(prop);
+	SetParent(projectile, prop);
+
+	MessengerFireballViewer[prop] = target;
+	SDKHook(prop, SDKHook_SetTransmit, MessengerFireball_OutlineTransmit);
+	iref_PropAppliedToRocket[projectile] = EntIndexToEntRef(prop);
+}
+
+static Action MessengerFireball_OutlineTransmit(int entity, int client)
+{
+	if(client == MessengerFireballViewer[entity])
+		return Plugin_Continue;
+
+	return Plugin_Handled;
+}
+
+
 void MessengerInitiateGroupAttack(TheMessenger npc)
 {
 	UnderTides npcGetInfo = view_as<UnderTides>(npc.index);
@@ -1390,7 +1441,9 @@ void MessengerInitiateGroupAttack(TheMessenger npc)
 			else
 				projectile = npc.FireParticleRocket(vecHit, Proj_Damage, 1000.0, 150.0, "spell_fireball_small_blue", false,_,true, vecHitPart);
 	
-			WandProjectile_ApplyFunctionToEntity(projectile, TheMessenger_Rocket_Particle_StartTouch);		
+			WandProjectile_ApplyFunctionToEntity(projectile, TheMessenger_GroupFireball_StartTouch);
+			MessengerFireballTarget[projectile] = EntIndexToEntRef(Target);
+			MessengerFireball_Outline(projectile, Target);
 			static float ang_Look[3];
 			GetEntPropVector(projectile, Prop_Send, "m_angRotation", ang_Look);
 			Initiate_HomingProjectile(projectile,

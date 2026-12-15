@@ -70,6 +70,7 @@ static float fl_npc_basespeed;
 
 static bool b_tripple_raid;
 static bool b_force_transformation;
+static bool b_triple_nostatup;
 static bool b_lastman;
 static bool b_wonviatimer;
 static bool b_wonviakill;
@@ -875,6 +876,7 @@ methodmap Twirl < CClotBody
 			b_tripple_raid = true;
 			default_theme = false;
 		}
+		b_triple_nostatup = (StrContains(data, "no_statup") != -1);
 		RemoveAllDamageAddition();
 			
 
@@ -4714,6 +4716,8 @@ void Twirl_OnStellaKarlasDeath()
 			case 2:Twirl_Lines(npc, "{crimson}This is where your story ends");
 		}
 		b_tripple_raid = false;
+		if(b_triple_nostatup)
+			return;
 		if(fl_Extra_Damage[npc.index] < 1.0)
 			fl_Extra_Damage[npc.index] = 1.0;
 		if(fl_Extra_Speed[npc.index] < 1.0)

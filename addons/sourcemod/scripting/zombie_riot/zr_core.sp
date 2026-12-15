@@ -516,6 +516,8 @@ bool b_ClassicStarterStore[MAXPLAYERS];
 bool b_ClassicMainStore[MAXPLAYERS];
 bool b_SkipSubRoles[MAXPLAYERS];
 bool b_AlwaysShowEnmity[MAXPLAYERS];
+bool b_FriendlyBanners[MAXPLAYERS];
+bool b_AmmoVacuumMounted[MAXPLAYERS];
 int Scrap[MAXPLAYERS];
 int PlayStreak[MAXPLAYERS];
 int Ammo_Count_Ready;
@@ -1444,6 +1446,8 @@ void ZR_ClientDisconnect(int client)
 	b_ClassicMainStore[client] = false;
 	b_SkipSubRoles[client] = false;
 	b_AlwaysShowEnmity[client] = false;
+	b_FriendlyBanners[client] = false;
+	b_AmmoVacuumMounted[client] = false;
 }
 
 public void OnMapInit_ZR()
@@ -2960,7 +2964,6 @@ stock void GiveArmorViaPercentage(int client, float multiplyier, float MaxMulti,
 	if(ArmorGiver > 0 && ArmorToGive > 0.0)
 	{
 		ApplyArmorEvent(client, RoundToNearest(ArmorToGive), ArmorGiver);
-		Enmity_OnArmorGiven(client, ArmorGiver, ArmorToGive);
 	}
 	
 }

@@ -2040,12 +2040,12 @@
 	
 	"Glass Cannon Blueprints Desc"
 	{
-		"en"	"-Gain 30％ more building damage\n-75％ less building HP\n-only have 1 support buidling/cant build more/claim more.\n-Also works with Barraks, gives units 15％ more damage."
-		"fr"	"2x dégats, -75％ durabilité pour vos constructions. +15％ dégats pour les unités de vos casernes.\nPeut seulement avoir 1 espace pour construction de support."
+		"en"	"-Gain 30％ more building damage\n-75％ less building HP\n-Also works with Barraks, gives units 15％ more damage."
+		"fr"	"2x dégats, -75％ durabilité pour vos constructions. +15％ dégats pour les unités de vos casernes."
 		///"ru"	"На 30％ больше урона у построек, на 75％ меньше ОЗ у построек, можно иметь только 1 здание поддержки/можно строить больше/забрать больше.\nДаёт боевым единицам из казарм на 15％ больше урона."
-		"chi"	"+30％建筑伤害，-75％建筑血量，辅助建筑上限限制为1\n兵营获得+15％伤害。"
-		"it"	"30％ danni da costruzione in più, 75％ HP da costruzione in meno, può avere solo 1 edificio di supporto/ non può costruire di più/ reclamare di più.\nFunziona anche con le costruzioni da supporto, dà alle unità 15％ danni in più."
-		"ko"	"-구조물 피해량 +30％\n-구조물 체력 -75％\n-지원 구조물의 최대 상한이 1개로 고정\n-배럭 유닛 피해량 +15％"
+		"chi"	"+30％建筑伤害，-75％建筑血量\n兵营获得+15％伤害。"
+		"it"	"30％ danni da costruzione in più, 75％ HP da costruzione in meno.\nFunziona anche con le costruzioni da supporto, dà alle unità 15％ danni in più."
+		"ko"	"-구조물 피해량 +30％\n-구조물 체력 -75％\n-배럭 유닛 피해량 +15％"
 	}
 
 	"Heavy Caliber Desc"
@@ -3538,7 +3538,7 @@
 	}
 	"Broken Rapier Desc"
 	{
-		"en"	"A rapier that has been degraded to a state of hopelessness.\n-This weapon can headshot.\n-Hitting speed you up\n-You have no backwards walking penalty.\n-Press R to toggle on/off increased aggro"
+		"en"	"A rapier that has been degraded to a state of hopelessness.\n-This weapon can headshot.\n-Hitting speed you up\n-You have no backwards walking penalty.\n-Press R to toggle on/off increased aggro in a 1000 hu radius around yourself"
 		"it"	"Una spada da taglio che è stata degradata a uno stato di disperazione: Quest'arma può colpire alla testa.\nLa velocità di colpo aumenta.\nNon hai penalità alla camminata all'indietro."
 		"ko" 	"절망적인 상태가 된 레이피어.\n-이 무기는 헤드샷이 가능\n-헤드샷시 이동 속도 증가.\n-후진시의 이동 속도 페널티 제거."
 	}

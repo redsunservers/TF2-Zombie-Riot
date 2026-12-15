@@ -1,9 +1,6 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-//C
-//C
-
 #define SOUL_TRUESIGHT_MAX		75.0
 #define SOUL_SEVERANCE_MAX		90.0
 #define SOUL_SEVERANCE_RANGE	140.0
@@ -89,7 +86,7 @@ bool LevelPerks_IngenuityActive(int client)
 	if(client < 1 || client > MaxClients || !b_SoulIngenuity[client])
 		return false;
 
-	return SoulRoleMatch(client, (1 << ROLE_BUILDER));
+	return true;
 }
 
 bool LevelPerks_SeveranceActive(int client)

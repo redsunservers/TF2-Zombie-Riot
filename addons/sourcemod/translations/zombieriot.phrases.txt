@@ -6415,6 +6415,14 @@
 	{
 		"en"		"Always Show Taunt"
 	}
+	"Enable Friendly Banners"
+	{
+		"en"		"Enable friendly banners"
+	}
+	"Ammo Vacuum Uses Mounted Ammo"
+	{
+		"en"		"Ammo Vacuum uses mounted ammo"
+	}
 	"Fire Sale Wave"
 	{
 		"en"		"Fire sale! Every Item is 10％ off in the store during this wave."

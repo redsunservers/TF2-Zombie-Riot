@@ -38,6 +38,8 @@
 #define ENMITY_RAPIER_NO_RAID			2000.0
 #define ENMITY_RAPIER_NEAR				1000.0
 #define ENMITY_RAPIER_RADIUS			1000.0
+#define ENMITY_RAPIER_R_AMOUNT			2000.0
+#define ENMITY_RAPIER_R_RADIUS			1000.0
 #define ENMITY_SURVIVAL_KNIFE			10.0
 #define ENMITY_VAMPIRE_KNIFE			50.0
 #define ENMITY_VAMPIRE_CLEAVER			100.0
@@ -91,6 +93,7 @@ static ConVar CvarEnmity;
 static float RelEnmity[MAXENTITIES][MAXPLAYERS+1];
 static float DpsDamage[MAXENTITIES][MAXPLAYERS+1];
 static int OnceBits[MAXENTITIES][4];
+static int RapierBits[MAXENTITIES][4];
 static bool RowUsed[MAXENTITIES];
 static float PullTime[MAXENTITIES];
 static float PullLock[MAXENTITIES];
@@ -105,11 +108,11 @@ static bool SoulOfHate[MAXPLAYERS+1];
 static float BaseCache[MAXPLAYERS+1];
 static float BaseCacheUntil[MAXPLAYERS+1];
 static float AuraLast[MAXPLAYERS+1];
-static float ArmorCredit[MAXPLAYERS+1][MAXPLAYERS+1];
 static int LastHitNpc[MAXPLAYERS+1] = {INVALID_ENT_REFERENCE, ...};
 static bool Visualiser[MAXPLAYERS+1];
-static bool RapierTauntOff[MAXPLAYERS+1];
+static bool RapierOn[MAXPLAYERS+1];
 static float RapierToggleLast[MAXPLAYERS+1];
+static int RapierOnCount;
 static int VisualText[ENMITY_VISUAL_GROUPS][MAXPLAYERS+1];
 static char VisualLast[ENMITY_VISUAL_GROUPS][MAXPLAYERS+1][ENMITY_VISUAL_TEXTLEN];
 static int VisualGroupNpc[ENMITY_VISUAL_GROUPS];
@@ -227,6 +230,7 @@ static void Enmity_ClearRow(int entity)
 	for(int i; i < sizeof(OnceBits[]); i++)
 	{
 		OnceBits[entity][i] = 0;
+		RapierBits[entity][i] = 0;
 	}
 }
 
@@ -260,13 +264,12 @@ void Enmity_ResetClient(int client)
 	BaseCacheUntil[client] = 0.0;
 	AuraLast[client] = 0.0;
 	LastHitNpc[client] = INVALID_ENT_REFERENCE;
-	RapierTauntOff[client] = false;
-	RapierToggleLast[client] = 0.0;
-	for(int other; other <= MAXPLAYERS; other++)
+	if(RapierOn[client])
 	{
-		ArmorCredit[client][other] = 0.0;
-		ArmorCredit[other][client] = 0.0;
+		RapierOn[client] = false;
+		RapierOnCount--;
 	}
+	RapierToggleLast[client] = 0.0;
 
 	for(int entity; entity < MAXENTITIES; entity++)
 	{
@@ -275,6 +278,7 @@ void Enmity_ResetClient(int client)
 
 		RelEnmity[entity][client] = 0.0;
 		DpsDamage[entity][client] = 0.0;
+		RapierBits[entity][client / 32] &= ~(1 << (client % 32));
 	}
 }
 
@@ -707,9 +711,6 @@ static float Enmity_PlayerBase(int client)
 	{
 		value += WeaponFlat[weapon];
 		value += Enmity_WeaponState(client, weapon);
-
-		if(RapierTauntOff[client] && value > 0.0 && i_CustomWeaponEquipLogic[weapon] == WEAPON_RAPIER)
-			value = 0.0;
 	}
 
 	BaseCache[client] = value;
@@ -736,6 +737,9 @@ static float Enmity_Conditional(int npc, int client, float distance)
 		{
 			if(distance <= ENMITY_RAPIER_RADIUS)
 				value += ENMITY_RAPIER_NEAR;
+
+			if(RapierOn[client] && distance <= ENMITY_RAPIER_R_RADIUS)
+				value += ENMITY_RAPIER_R_AMOUNT;
 		}
 		case WEAPON_ZEALOT_MELEE, WEAPON_ZEALOT_GUN, WEAPON_ZEALOT_POTION:
 		{
@@ -906,6 +910,9 @@ void Enmity_NpcThink(int npc)
 		OppKind[npc] = 0;
 		return;
 	}
+
+	if(RapierOnCount > 0)
+		Enmity_RapierAura(npc);
 
 	CClotBody body = view_as<CClotBody>(npc);
 	int target = body.m_iTarget;
@@ -1340,75 +1347,6 @@ void Enmity_OnNpcDamaged(int victim, int attacker, int inflictor, int weapon, fl
 	}
 
 	Enmity_TryPull(victim, client);
-}
-
-void Enmity_OnBuffMitigation(int victim, int attacker, float prevented, const bool[] owners)
-{
-	if(!Enmity_Enabled() || prevented <= 0.0 || victim < 1 || victim > MaxClients || !Enmity_IsEnemyNpc(attacker))
-		return;
-
-	int count;
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(client != victim && owners[client] && IsClientInGame(client) && Store_EnmityRole(client) == ROLE_HEALER)
-			count++;
-	}
-
-	if(!count)
-		return;
-
-	float maxhealth = float(SDKCall_GetMaxHealth(victim));
-	if(prevented > maxhealth)
-		prevented = maxhealth;
-
-	float share = prevented / float(count);
-	Enmity_Touch(attacker);
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(client != victim && owners[client] && IsClientInGame(client) && Store_EnmityRole(client) == ROLE_HEALER)
-			RelEnmity[attacker][client] += share;
-	}
-}
-
-void Enmity_OnArmorGiven(int client, int giver, float amount)
-{
-	if(client < 1 || client > MaxClients || giver < 1 || giver > MaxClients || giver == client || amount <= 0.0)
-		return;
-
-	float limit = float(Armor_Charge[client]);
-	if(limit < 0.0)
-		limit = 0.0;
-
-	ArmorCredit[client][giver] += amount;
-	if(ArmorCredit[client][giver] > limit)
-		ArmorCredit[client][giver] = limit;
-}
-
-void Enmity_OnArmorAbsorb(int victim, int attacker, int armorEnt, float absorbed)
-{
-	if(armorEnt != victim || victim < 1 || victim > MaxClients || absorbed <= 0.0)
-		return;
-
-	float charge = float(Armor_Charge[victim]);
-	if(absorbed > charge)
-		absorbed = charge;
-
-	bool counts = (Enmity_Enabled() && Enmity_IsEnemyNpc(attacker));
-	for(int healer = 1; healer <= MaxClients && absorbed > 0.0; healer++)
-	{
-		float credit = ArmorCredit[victim][healer];
-		if(credit <= 0.0)
-			continue;
-
-		float take = credit < absorbed ? credit : absorbed;
-		ArmorCredit[victim][healer] -= take;
-		absorbed -= take;
-		if(counts && IsClientInGame(healer) && Store_EnmityRole(healer) == ROLE_HEALER)
-		{
-			Enmity_Touch(attacker);
-			RelEnmity[attacker][healer] += take;
-		}
-	}
 }
 
 void Enmity_OnPlayerDowned(int client)
@@ -1937,7 +1875,7 @@ void Enmity_GearStance(int client)
 
 #define ENMITY_RAPIER_TOGGLE_HOLD		0.6
 
-public void Weapon_Rapier_TauntToggle(int client, int weapon, bool crit, int slot)
+public void Weapon_Rapier_Provoke(int client, int weapon, bool &result, int slot)
 {
 	float gameTime = GetGameTime();
 	bool held = (RapierToggleLast[client] <= gameTime && RapierToggleLast[client] + ENMITY_RAPIER_TOGGLE_HOLD > gameTime);
@@ -1945,10 +1883,83 @@ public void Weapon_Rapier_TauntToggle(int client, int weapon, bool crit, int slo
 	if(held)
 		return;
 
-	RapierTauntOff[client] = !RapierTauntOff[client];
-	BaseCacheUntil[client] = 0.0;
-	if(RapierTauntOff[client])
+	if(RapierOn[client])
+	{
+		int left = Enmity_RapierOff(client);
 		ClientCommand(client, "playgamesound player/invuln_off_vaccinator.wav");
-	else
-		ClientCommand(client, "playgamesound player/invuln_on_vaccinator.wav");
+		return;
+	}
+
+	if(dieingstate[client] > 0 || !Enmity_Enabled())
+	{
+		Enmity_GearDeny(client);
+		return;
+	}
+
+	RapierOn[client] = true;
+	RapierOnCount++;
+	ClientCommand(client, "playgamesound player/invuln_on_vaccinator.wav");
+
+	int count;
+	for(int i; i < i_MaxcountNpcTotal; i++)
+	{
+		int npc = EntRefToEntIndexFast(i_ObjectsNpcsTotal[i]);
+		if(npc > MaxClients && IsValidEntity(npc) && Enmity_SearcherUses(npc) && Enmity_RapierCheck(npc, client))
+			count++;
+	}
+}
+
+static void Enmity_RapierAura(int npc)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(RapierOn[client])
+			Enmity_RapierCheck(npc, client);
+	}
+}
+
+static bool Enmity_RapierCheck(int npc, int client)
+{
+	bool inside = (IsClientInGame(client) && IsPlayerAlive(client) && dieingstate[client] == 0 && TeutonType[client] == TEUTON_NONE);
+	if(inside)
+	{
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+		inside = (weapon > MaxClients && weapon < MAXENTITIES && i_CustomWeaponEquipLogic[weapon] == WEAPON_RAPIER
+			&& Enmity_Distance(npc, client) <= ENMITY_RAPIER_R_RADIUS);
+	}
+
+	int bit = (1 << (client % 32));
+	bool was = (RapierBits[npc][client / 32] & bit) != 0;
+	if(inside != was)
+	{
+		Enmity_Touch(npc);
+		if(inside)
+			RapierBits[npc][client / 32] |= bit;
+		else
+			RapierBits[npc][client / 32] &= ~bit;
+
+		Enmity_ForceRetarget(npc);
+	}
+	return inside;
+}
+
+static int Enmity_RapierOff(int client)
+{
+	RapierOn[client] = false;
+	RapierOnCount--;
+	int slot = client / 32;
+	int bit = (1 << (client % 32));
+	int count;
+	for(int entity; entity < MAXENTITIES; entity++)
+	{
+		if(!(RapierBits[entity][slot] & bit))
+			continue;
+
+		RapierBits[entity][slot] &= ~bit;
+		if(Enmity_IsEnemyNpc(entity))
+			Enmity_ForceRetarget(entity);
+
+		count++;
+	}
+	return count;
 }
