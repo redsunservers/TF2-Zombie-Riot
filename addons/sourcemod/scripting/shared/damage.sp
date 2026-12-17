@@ -34,6 +34,9 @@ stock bool Damage_Modifiy(int victim, int &attacker, int &inflictor, float &dama
 		//LogEntryInvicibleTest(victim, attacker, damage, 13);
 		if(attacker <= MaxClients)
 		{
+#if defined ZR
+			damage *= LevelPerks_WeaponDamageMulti(attacker, inflictor);
+#endif
 #if !defined RTS
 			if(Damage_PlayerAttacker(attacker, damage, damagetype, weapon))
 				return true;

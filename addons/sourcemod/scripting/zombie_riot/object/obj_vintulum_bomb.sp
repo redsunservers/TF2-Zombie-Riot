@@ -105,7 +105,9 @@ methodmap ObjectVintulumBomb < ObjectGeneric
 				damage *= 0.5;
 			
 			//its like 5 mortars at once.
+			LevelPerks_BuildingBlast(true);
 			Explode_Logic_Custom(damage, Owner, Owner, -1, pos, AOE_range, 0.75, _, false);
+			LevelPerks_BuildingBlast(false);
 			ExpidonsaGroupHeal(Owner, AOE_range, 99, 1.0, 1.0, true, VintulumBombSelf, .LOS = true, .VecDoAt = pos);
 		}
 		
