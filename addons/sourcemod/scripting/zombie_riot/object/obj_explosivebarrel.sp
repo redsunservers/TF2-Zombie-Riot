@@ -78,6 +78,8 @@ static void ClotDeath(int entity)
 		WorldSpaceCenter(entity, pos);
 		TE_Particle("ExplosionCore_buildings", pos, NULL_VECTOR, NULL_VECTOR, _, _, _, _, _, _, _, _, _, _, 0.0);
 
+		LevelPerks_BuildingBlast(true);
 		Explode_Logic_Custom(damage, owner, owner, -1, pos, radius);
+		LevelPerks_BuildingBlast(false);
 	}
 }

@@ -10,6 +10,7 @@
 #define SOUL_IRON_REGEN			1.0
 #define SOUL_IRON_REGEN_TIME	10.0
 #define SOUL_IRON_SPEED			0.9
+#define SOUL_INGENUITY_WEAPON	0.67
 
 static float TrueSightStacks[MAXPLAYERS+1];
 static float TrueSightTime[MAXPLAYERS+1];
@@ -26,6 +27,7 @@ static float BuildingPlaced[MAXENTITIES];
 static float BuildingCooldown[MAXENTITIES];
 static int BuildingSelected[MAXPLAYERS+1];
 static bool OwnsTwoBuildings[MAXPLAYERS+1];
+static int BuildingBlastTick = -1;
 
 void LevelPerks_ResetClient(int client)
 {
@@ -235,6 +237,25 @@ float LevelPerks_DamageDealtMulti(int attacker)
 	return multi;
 }
 
+float LevelPerks_WeaponDamageMulti(int attacker, int inflictor)
+{
+	if(!LevelPerks_IngenuityActive(attacker))
+		return 1.0;
+
+	if(BuildingBlastTick == GetGameTickCount())
+		return 1.0;
+
+	if(inflictor > MaxClients && inflictor < MAXENTITIES && i_IsABuilding[inflictor])
+		return 1.0;
+
+	return SOUL_INGENUITY_WEAPON;
+}
+
+void LevelPerks_BuildingBlast(bool active)
+{
+	BuildingBlastTick = active ? GetGameTickCount() : -1;
+}
+
 float LevelPerks_DamageTakenMulti(int victim)
 {
 	float multi = 1.0;
@@ -287,11 +308,10 @@ bool LevelPerks_HudText(int client, char[] buffer, int length, bool spaced)
 	return shown;
 }
 
-static int UniqueBuildingsOwned(int client, const char[] plugin, bool &same)
+static int UniqueBuildingsOwned(int client)
 {
 	int count;
 	int entity = -1;
-	char buffer[64];
 	while((entity = FindEntityByClassname(entity, "obj_building")) != -1)
 	{
 		if(!view_as<ObjectGeneric>(entity).SentryBuilding)
@@ -301,48 +321,28 @@ static int UniqueBuildingsOwned(int client, const char[] plugin, bool &same)
 			continue;
 
 		count++;
-		NPC_GetPluginById(i_NpcInternalId[entity], buffer, sizeof(buffer));
-		if(plugin[0] && StrEqual(buffer, plugin, false))
-			same = true;
 	}
 	return count;
 }
 
-void LevelPerks_BuildOverride(int client, Function func, const char[] plugin, bool &allowed, int &count, int &maxcount)
+void LevelPerks_BuildOverride(int client, Function func, bool &allowed, int &count, int &maxcount)
 {
 	if(client < 1 || client > MaxClients)
 		return;
 
-	if(func == ObjectGeneric_CanBuildSentry)
-	{
-		if(allowed || maxcount != 1 || count < 1)
-			return;
+	if(func != ObjectGeneric_CanBuildSentry && func != ObjectTinkerAnvil_CanBuild && func != ObjectTinkerGrill_CanBuild && func != ObjectTinkerBrew_CanBuild)
+		return;
 
-		if(!LevelPerks_IngenuityActive(client))
-			return;
+	if(allowed || maxcount != 1 || count < 1)
+		return;
 
-		bool same;
-		int owned = UniqueBuildingsOwned(client, plugin, same);
-		count = owned;
-		maxcount = 2;
-		allowed = (owned < 2 && !same);
-	}
-	else if(func == ObjectBarricade_CanBuild)
-	{
-		if(maxcount <= 1)
-			return;
+	if(!LevelPerks_IngenuityActive(client))
+		return;
 
-		if(!LevelPerks_IngenuityActive(client))
-		{
-			bool same;
-			if(UniqueBuildingsOwned(client, "", same) < 2)
-				return;
-		}
-
-		maxcount = 1;
-		if(count >= 1)
-			allowed = false;
-	}
+	int owned = UniqueBuildingsOwned(client);
+	count = owned;
+	maxcount = 2;
+	allowed = (owned < 2);
 }
 
 void LevelPerks_SelectBuilding(int client)

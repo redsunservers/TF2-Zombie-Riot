@@ -3757,7 +3757,7 @@
 	}
 	"Soul of Ingenuity Desc"
 	{
-		"en"	"You can now build 2 unique buildings at once but can only build one barricade\nThis Level Perk is only active while holding a Builder weapon."
+		"en"	"-You can now build 2 unique buildings at once\n-Your weapon damage is reduced by 33％"
 	}
 	"Ammo Vacuum Desc"
 	{
