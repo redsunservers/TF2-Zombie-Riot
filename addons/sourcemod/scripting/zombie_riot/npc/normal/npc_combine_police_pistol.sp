@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_PolicePistolSpeed[DIFF_TIER_MAX] = {160.0, 180.0, 190.0, 190.0, 190.0};
+static const int FT_PolicePistolClip[DIFF_TIER_MAX] = {12, 12, 12, 18, 18};
+static const float FT_PolicePistolDmg[DIFF_TIER_MAX] = {10.0, 10.0, 10.0, 10.0, 20.0};
+static const float FT_PolicePistolFar[DIFF_TIER_MAX] = {122500.0, 122500.0, 122500.0, 122500.0, 160000.0};
+
 static char g_DeathSounds[][] = {
 	"npc/metropolice/die1.wav",
 	"npc/metropolice/die2.wav",
@@ -162,7 +167,7 @@ methodmap Combine_Police_Pistol < CClotBody
 		
 		npc.m_flNextMeleeAttack = 0.0;
 		
-		npc.m_iAttacksTillReload = 12;
+		npc.m_iAttacksTillReload = FT_PolicePistolClip[FusionTier()];
 
 		npc.m_fbGunout = false;
 		npc.m_bmovedelay = false;
@@ -171,7 +176,7 @@ methodmap Combine_Police_Pistol < CClotBody
 		npc.m_iNpcStepVariation = STEPTYPE_COMBINE;
 		
 		npc.m_iState = 0;
-		npc.m_flSpeed = 160.0;
+		npc.m_flSpeed = FT_PolicePistolSpeed[FusionTier()];
 		
 		func_NPCDeath[npc.index] = CombinePolicePistol_NPCDeath;
 		func_NPCThink[npc.index] = Combine_Police_Pistol_ClotThink;
@@ -287,7 +292,7 @@ public void Combine_Police_Pistol_ClotThink(int iNPC)
 			} else {
 				npc.SetGoalEntity(PrimaryThreatIndex);
 			}
-			if(npc.m_flNextRangedAttack < GetGameTime(npc.index) && flDistanceToTarget > 62500 && flDistanceToTarget < 122500 && npc.m_flReloadDelay < GetGameTime(npc.index))
+			if(npc.m_flNextRangedAttack < GetGameTime(npc.index) && flDistanceToTarget > 62500 && flDistanceToTarget < FT_PolicePistolFar[FusionTier()] && npc.m_flReloadDelay < GetGameTime(npc.index))
 			{
 				int Enemy_I_See;
 			
@@ -342,7 +347,7 @@ public void Combine_Police_Pistol_ClotThink(int iNPC)
 					{
 						npc.AddGesture("ACT_RELOAD_PISTOL");
 						npc.m_flReloadDelay = GetGameTime(npc.index) + 1.4;
-						npc.m_iAttacksTillReload = 12;
+						npc.m_iAttacksTillReload = FT_PolicePistolClip[FusionTier()];
 						npc.PlayRangedReloadSound();
 					}
 					
@@ -354,12 +359,12 @@ public void Combine_Police_Pistol_ClotThink(int iNPC)
 					NormalizeVector(vecDir, vecDir);
 					float WorldSpaceVec[3]; WorldSpaceCenter(npc.index, WorldSpaceVec);
 					
-					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, 10.0, 9000.0, DMG_BULLET, "bullet_tracer01_red");
+					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, FT_PolicePistolDmg[FusionTier()], 9000.0, DMG_BULLET, "bullet_tracer01_red");
 					
 					npc.PlayRangedSound();
 				}
 			}
-			if((flDistanceToTarget < 62500 || flDistanceToTarget > 122500) && npc.m_flReloadDelay < GetGameTime(npc.index))
+			if((flDistanceToTarget < 62500 || flDistanceToTarget > FT_PolicePistolFar[FusionTier()]) && npc.m_flReloadDelay < GetGameTime(npc.index))
 			{
 				npc.StartPathing();
 				

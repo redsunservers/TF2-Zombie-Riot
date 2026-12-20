@@ -162,6 +162,9 @@ static bool Enmity_SearcherUses(int entity)
 	if(!Enmity_Enabled() || !Enmity_IsEnemyNpc(entity))
 		return false;
 
+	if(FT_EnmityExempt(entity))
+		return false;
+
 	if(Arena_Mode() || BetWar_Mode() || Construction_Mode() || Dungeon_Mode())
 		return false;
 

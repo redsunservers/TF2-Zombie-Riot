@@ -1,6 +1,8 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const int FT_FlyingArmorSplits[DIFF_TIER_MAX] = {0, 1, 1, 1, 2};
+
 static const char g_DeathSounds[][] = {
 	")physics/metal/metal_canister_impact_hard1.wav",
 	")physics/metal/metal_canister_impact_hard2.wav",
@@ -402,6 +404,8 @@ public void FlyingArmor_NPCDeath(int entity)
 				NpcAddedToZombiesLeftCurrently(spawn_index, true);
 				SetEntProp(spawn_index, Prop_Data, "m_iHealth", maxhealth);
 				SetEntProp(spawn_index, Prop_Data, "m_iMaxHealth", maxhealth);
+				FlyingArmorTiny_SetSplits(spawn_index, FT_FlyingArmorSplits[FusionTier()]);
+				FlyingArmorTiny_SplitEffects(npc.index, spawn_index);
 			}
 		}
 	}

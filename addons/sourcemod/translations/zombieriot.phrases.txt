@@ -6427,4 +6427,35 @@
 	{
 		"en"		"Fire sale! Every Item is 10％ off in the store during this wave."
 	}
+	"Team Leader Marker"
+	{
+		"#format"	"{1:s}"
+		"en"		"Marker \"{1}\""
+	}
+	"Team Leader Ping Enemy"
+	{
+		"en"		"Attack this!"
+	}
+	"Team Leader Ping Ally"
+	{
+		"#format"	"{1:s}"
+		"en"		"{1} here!"
+	}
+	"Team Leader Ping Player"
+	{
+		"en"		"Look at this player!"
+	}
+	"Team Leader Ping Building"
+	{
+		"#format"	"{1:s}"
+		"en"		"{1} here!"
+	}
+	"Team Leader Ping Ground"
+	{
+		"en"		"Here!"
+	}
+	"Team Leader Reset Markers"
+	{
+		"en"		"Reset all markers"
+	}
 }

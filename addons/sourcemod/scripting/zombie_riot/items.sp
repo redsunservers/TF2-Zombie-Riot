@@ -5,6 +5,8 @@
 
 #define SOUND_BEEP			"buttons/button17.wav"
 
+#define ITEMS_TIER_ID_STEP 10000
+
 
 static const char Categories[][] =
 {
@@ -51,6 +53,7 @@ enum struct OwnedItem
 static ArrayList GiftItems;
 static ArrayList OwnedItems;
 static ArrayList PreviousItems;
+static ArrayList TrophyIds;
 static int CategoryPage[MAXPLAYERS];
 
 static int g_BeamIndex = -1;
@@ -75,6 +78,8 @@ void Items_SetupConfig()
 {
 	delete GiftItems;
 	GiftItems = new ArrayList(sizeof(GiftItem));
+	delete TrophyIds;
+	TrophyIds = new ArrayList();
 	
 	char buffer[PLATFORM_MAX_PATH];
 	BuildPath(Path_SM, buffer, sizeof(buffer), CONFIG_CFG, "giftitems");
@@ -380,7 +385,35 @@ int Items_NameToId(const char[] name)
 			return i;
 	}
 
-	return -1;
+	return Items_TierNameToId(name);
+}
+
+static int Items_TierNameToId(const char[] name)
+{
+	if(!GiftItems)
+		return -1;
+
+	int split = FindCharInString(name, '_', true);
+	if(split < 1)
+		return -1;
+
+	int tier = Waves_DifficultyTierByName(name[split + 1]);
+	if(tier <= DIFF_TIER_STANDARD)
+		return -1;
+
+	char base[64];
+	strcopy(base, (split + 1) < sizeof(base) ? (split + 1) : sizeof(base), name);
+	int id = Items_NameToId(base);
+	if(id < 0 || id >= ITEMS_TIER_ID_STEP)
+		return -1;
+
+	return id + (tier * ITEMS_TIER_ID_STEP);
+}
+
+void Items_MarkTrophy(int id)
+{
+	if(TrophyIds && id >= 0 && id < ITEMS_TIER_ID_STEP && TrophyIds.FindValue(id) == -1)
+		TrophyIds.Push(id);
 }
 
 bool Items_HasIdItem(int client, int id)
@@ -411,6 +444,19 @@ bool Items_HasNamedItem(int client, const char[] name)
 		}
 	}
 	
+	int id = Items_TierNameToId(name);
+	if(id != -1)
+	{
+		if(client)
+			return Items_HasIdItem(client, id);
+
+		for(int target = 1; target <= MaxClients; target++)
+		{
+			if(IsClientInGame(target) && GetClientTeam(target) == 2 && Items_HasIdItem(target, id))
+				return true;
+		}
+	}
+
 	return false;
 }
 
@@ -427,7 +473,38 @@ bool Items_GiveIdItem(int client, int id, bool noForward = false)
 		}
 	}
 
-	return AddFlagOfLevel(client, IdToLevel(id), IdToFlag(id));
+	bool tierGiven;
+	int tier = Waves_GetDifficultyTier();
+	if(tier > DIFF_TIER_STANDARD && id >= 0 && id < ITEMS_TIER_ID_STEP && TrophyIds && TrophyIds.FindValue(id) != -1)
+	{
+		int tierId = id + (tier * ITEMS_TIER_ID_STEP);
+		tierGiven = AddFlagOfLevel(client, IdToLevel(tierId), IdToFlag(tierId));
+		if(tierGiven && client > 0 && client <= MaxClients && IsClientInGame(client))
+		{
+			char name[64];
+			strcopy(name, sizeof(name), Items_GetNameOfId(id));
+			DataPack pack = new DataPack();
+			pack.WriteCell(GetClientUserId(client));
+			pack.WriteString(name);
+			pack.WriteCell(tier);
+			RequestFrame(Items_TierTrophyMessage, pack);
+		}
+	}
+
+	bool given = AddFlagOfLevel(client, IdToLevel(id), IdToFlag(id));
+	return (given || tierGiven);
+}
+
+static void Items_TierTrophyMessage(DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	char name[64];
+	pack.ReadString(name, sizeof(name));
+	int tier = pack.ReadCell();
+	delete pack;
+	if(client && tier > DIFF_TIER_STANDARD && tier < DIFF_TIER_MAX)
+		CPrintToChat(client, "{default}You obtained: {yellow}''%s %s''{default}!", name, DifficultyTierName[tier]);
 }
 
 bool Items_GiveNamedItem(int client, const char[] name, bool noForward = false)
@@ -446,13 +523,24 @@ bool Items_GiveNamedItem(int client, const char[] name, bool noForward = false)
 			}
 		}
 	}
+	int id = Items_TierNameToId(name);
+	if(id != -1)
+	{
+		Items_GiveIdItem(client, id, true);
+		return true;
+	}
+
 	return false;
 }
 
 char[] Items_GetNameOfId(int id)
 {
 	static GiftItem item;
-	GiftItems.GetArray(id, item);
+	int tier = id / ITEMS_TIER_ID_STEP;
+	GiftItems.GetArray(id % ITEMS_TIER_ID_STEP, item);
+	if(tier > DIFF_TIER_STANDARD && tier < DIFF_TIER_MAX)
+		Format(item.Name, sizeof(item.Name), "%s_%s", item.Name, DifficultyTierName[tier]);
+
 	return item.Name;
 }
 public bool Encyclopedia_SayCommand(int client)

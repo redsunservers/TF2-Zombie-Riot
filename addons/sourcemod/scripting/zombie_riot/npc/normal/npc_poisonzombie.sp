@@ -1,6 +1,10 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_PoisonSpeed[DIFF_TIER_MAX] = {100.0, 150.0, 150.0, 200.0, 250.0};
+static const float FT_PoisonMelee[DIFF_TIER_MAX] = {75.0, 100.0, 100.0, 100.0, 125.0};
+static const float FT_PoisonCD[DIFF_TIER_MAX] = {0.6, 0.6, 0.4, 0.4, 0.4};
+
 static char g_DeathSounds[][] = {
 	"npc/zombie_poison/pz_die1.wav",
 	"npc/zombie_poison/pz_die2.wav",
@@ -148,7 +152,7 @@ methodmap PoisonZombie < CClotBody
 		
 		//IDLE
 		npc.m_flAttackHappenswillhappen = false;
-		npc.m_flSpeed = 100.0;
+		npc.m_flSpeed = FT_PoisonSpeed[FusionTier()];
 		npc.StartPathing();
 		
 		return npc;
@@ -255,7 +259,7 @@ public void PoisonZombie_ClotThink(int iNPC)
 								if(target > 0) 
 								{
 									{
-										SDKHooks_TakeDamage(target, npc.index, npc.index, 75.0, DMG_CLUB, -1, _, vecHit);
+										SDKHooks_TakeDamage(target, npc.index, npc.index, FT_PoisonMelee[FusionTier()], DMG_CLUB, -1, _, vecHit);
 									}
 									
 									// Hit particle
@@ -274,13 +278,13 @@ public void PoisonZombie_ClotThink(int iNPC)
 								} 
 							}
 						delete swingTrace;
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 0.6;
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_PoisonCD[FusionTier()];
 						npc.m_flAttackHappenswillhappen = false;
 					}
 					else if (npc.m_flAttackHappens_bullshit < GetGameTime(npc.index) && npc.m_flAttackHappenswillhappen)
 					{
 						npc.m_flAttackHappenswillhappen = false;
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 0.6;
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_PoisonCD[FusionTier()];
 					}
 				}
 			}

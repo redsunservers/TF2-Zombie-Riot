@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_EliteSpeed[DIFF_TIER_MAX] = {260.0, 280.0, 290.0, 290.0, 290.0};
+static const float FT_EliteDmg[DIFF_TIER_MAX] = {10.0, 10.0, 12.0, 12.0, 12.0};
+static const float FT_EliteBallCD[DIFF_TIER_MAX] = {9.0, 9.0, 9.0, 6.0, 6.0};
+static const float FT_EliteBallDmg[DIFF_TIER_MAX] = {15.0, 15.0, 15.0, 15.0, 20.0};
+
 static const char g_DeathSounds[][] = {
 	"npc/combine_soldier/die1.wav",
 	"npc/combine_soldier/die2.wav",
@@ -179,7 +184,7 @@ methodmap CombineElite < CClotBody
 		npc.m_fbGunout = false;
 		
 		npc.m_iState = 0;
-		npc.m_flSpeed = 260.0;
+		npc.m_flSpeed = FT_EliteSpeed[FusionTier()];
 		npc.m_flNextRangedAttack = 0.0;
 		npc.m_flNextRangedSpecialAttack = 0.0;
 		npc.m_flAttackHappenswillhappen = false;
@@ -247,7 +252,7 @@ public void CombineElite_ClotThink(int iNPC)
 	}
 	else
 	{
-		npc.m_flSpeed = 260.0;
+		npc.m_flSpeed = FT_EliteSpeed[FusionTier()];
 	}
 	
 	int PrimaryThreatIndex = npc.m_iTarget;
@@ -303,8 +308,19 @@ public void CombineElite_ClotThink(int iNPC)
 			if(npc.m_flNextRangedSpecialAttack < GetGameTime(npc.index) && flDistanceToTarget > 62500 && flDistanceToTarget < 122500 && npc.m_flReloadDelay < GetGameTime(npc.index))
 			{
 				float vPredictedPos[3]; PredictSubjectPosition(npc, PrimaryThreatIndex,_,_, vPredictedPos);
-				npc.FireRocket(vPredictedPos, 15.0, 400.0, "models/effects/combineball.mdl");
-				npc.m_flNextRangedSpecialAttack = GetGameTime(npc.index) + 9.0;
+				npc.FireRocket(vPredictedPos, FT_EliteBallDmg[FusionTier()], 400.0, "models/effects/combineball.mdl");
+				if(FusionTier() >= DIFF_TIER_ULTIMATE)
+				{
+					float otherPos[3];
+					int other = FT_OtherPlayer(npc.index, PrimaryThreatIndex, 800.0);
+					if(other > 0)
+						PredictSubjectPosition(npc, other, _, _, otherPos);
+					else
+						otherPos = vPredictedPos;
+
+					npc.FireRocket(otherPos, FT_EliteBallDmg[FusionTier()], 400.0, "models/effects/combineball.mdl");
+				}
+				npc.m_flNextRangedSpecialAttack = GetGameTime(npc.index) + FT_EliteBallCD[FusionTier()];
 				npc.PlayRangedAttackSecondarySound();
 			}
 			if(npc.m_flNextRangedAttack < GetGameTime(npc.index) && flDistanceToTarget > 25000 && flDistanceToTarget < 122500 && npc.m_flReloadDelay < GetGameTime(npc.index))
@@ -369,7 +385,7 @@ public void CombineElite_ClotThink(int iNPC)
 					vecDir[2] = vecDirShooting[2] + x * vecSpread * vecRight[2] + y * vecSpread * vecUp[2]; 
 					NormalizeVector(vecDir, vecDir);
 					float WorldSpaceVec[3]; WorldSpaceCenter(npc.index, WorldSpaceVec);
-					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, 10.0, 9000.0, DMG_BULLET, "bullet_tracer01_red");
+					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, FT_EliteDmg[FusionTier()], 9000.0, DMG_BULLET, "bullet_tracer01_red");
 					
 					npc.PlayRangedSound();
 				}

@@ -1,6 +1,13 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_KamikazeSpeed[DIFF_TIER_MAX] = {400.0, 500.0, 500.0, 500.0, 500.0};
+static const int FT_KamikazeBoomDmg[DIFF_TIER_MAX] = {50, 50, 50, 100, 100};
+static const int FT_KamikazeBoomRadius[DIFF_TIER_MAX] = {100, 100, 200, 200, 200};
+static const int FT_KamikazeMeleeBoomDmg[DIFF_TIER_MAX] = {0, 0, 0, 50, 50};
+static const int FT_KamikazeMeleeBoomRadius[DIFF_TIER_MAX] = {0, 0, 0, 100, 100};
+static int FT_KamikazeSelfRef[MAXENTITIES];
+
 static const char g_HurtSounds[][] = {
 	"vo/demoman_painsharp01.mp3",
 	"vo/demoman_painsharp02.mp3",
@@ -113,7 +120,7 @@ methodmap Kamikaze < CClotBody
 		
 		SetEntProp(npc.m_iWearable2, Prop_Send, "m_nSkin", 1);
 		
-		npc.m_flSpeed = 400.0;
+		npc.m_flSpeed = FT_KamikazeSpeed[FusionTier()];
 		npc.StartPathing();
 		
 		return npc;
@@ -216,7 +223,20 @@ public void Kamikaze_ClotThink(int iNPC)
 									
 								float startPosition[3];
 								GetEntPropVector(target, Prop_Data, "m_vecAbsOrigin", startPosition);
-								makeexplosion(-1, startPosition, 0, 0 , 0);
+								if(FusionTier() >= DIFF_TIER_ULTIMATE && target <= MaxClients)
+								{
+									makeexplosion(npc.index, startPosition, 200, 125);
+									FT_KamikazeSelfRef[npc.index] = EntIndexToEntRef(npc.index);
+									SmiteNpcToDeath(npc.index);
+								}
+								else if(FT_KamikazeMeleeBoomDmg[FusionTier()] > 0)
+								{
+									makeexplosion(npc.index, startPosition, FT_KamikazeMeleeBoomDmg[FusionTier()], FT_KamikazeMeleeBoomRadius[FusionTier()]);
+								}
+								else
+								{
+									makeexplosion(-1, startPosition, 0, 0 , 0);
+								}
 								
 								
 								
@@ -289,7 +309,8 @@ public void Kamikaze_NPCDeath(int entity)
 		pack.WriteCell(100);
 		RequestFrame(DelayExplosiveMakeExplosion, pack);
 		*/
-		makeexplosion(entity, startPosition, 50, 100, _, true);
+		if(FT_KamikazeSelfRef[entity] != EntIndexToEntRef(entity))
+			makeexplosion(entity, startPosition, FT_KamikazeBoomDmg[FusionTier()], FT_KamikazeBoomRadius[FusionTier()], _, true);
 	}
 	else
 	{

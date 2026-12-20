@@ -1,5 +1,9 @@
 #pragma semicolon 1
 #pragma newdecls required
+static const float FT_DemoSpeed[DIFF_TIER_MAX] = {300.0, 300.0, 320.0, 320.0, 320.0};
+static const float FT_DemoChargeDmg[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 150.0, 150.0};
+static const float FT_DemoChargeKnock[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.0, 500.0};
+
 
 static const char g_HurtSounds[][] = {
 	"vo/demoman_painsharp01.mp3",
@@ -130,7 +134,7 @@ methodmap DemoMain < CClotBody
 		SetVariantString("1.0");
 		AcceptEntityInput(npc.m_iWearable3, "SetModelScale");
 		
-		npc.m_flSpeed = 300.0;
+		npc.m_flSpeed = FT_DemoSpeed[FusionTier()];
 		
 		npc.m_flCharge_Duration = 0.0;
 		npc.m_flCharge_delay = GetGameTime(npc.index) + 3.0;
@@ -187,13 +191,13 @@ public void DemoMain_ClotThink(int iNPC)
 			
 			if(npc.m_flCharge_Duration < GetGameTime(npc.index))
 			{
-				npc.m_flSpeed = 300.0;
+				npc.m_flSpeed = FT_DemoSpeed[FusionTier()];
 				if(npc.m_flCharge_delay < GetGameTime(npc.index))
 				{
 					int Enemy_I_See;
 					Enemy_I_See = Can_I_See_Enemy(npc.index, PrimaryThreatIndex);
 					//Target close enough to hit
-					if(IsValidEnemy(npc.index, Enemy_I_See) && Enemy_I_See == PrimaryThreatIndex && flDistanceToTarget > NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED && flDistanceToTarget < NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED * 10.0)
+					if(IsValidEnemy(npc.index, Enemy_I_See) && Enemy_I_See == PrimaryThreatIndex && flDistanceToTarget > NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED && flDistanceToTarget < (FusionTier() >= DIFF_TIER_HARD ? 250000.0 : NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED * 10.0))
 					{
 						npc.PlayChargeSound();
 						npc.m_flCharge_delay = GetGameTime(npc.index) + 10.0;
@@ -205,6 +209,8 @@ public void DemoMain_ClotThink(int iNPC)
 			else
 			{
 				npc.m_flSpeed = 500.0;
+				if(FT_DemoChargeDmg[FusionTier()] > 0.0)
+					FT_ChargeContact(npc.index, FT_DemoChargeDmg[FusionTier()], FT_DemoChargeKnock[FusionTier()], npc.m_flCharge_Duration);
 			}
 			
 			//Predict their pos.

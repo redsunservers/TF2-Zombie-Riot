@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_Ar2Speed[DIFF_TIER_MAX] = {180.0, 200.0, 220.0, 220.0, 220.0};
+static const float FT_Ar2Reload[DIFF_TIER_MAX] = {2.2, 2.2, 2.2, 1.5, 1.5};
+static const int FT_Ar2Clip[DIFF_TIER_MAX] = {5, 5, 5, 5, 10};
+static const float FT_Ar2Dmg[DIFF_TIER_MAX] = {10.0, 10.0, 10.0, 10.0, 11.0};
+
 static char g_DeathSounds[][] = {
 	"npc/combine_soldier/die1.wav",
 	"npc/combine_soldier/die2.wav",
@@ -181,11 +186,11 @@ methodmap CombineSoldierAr2 < CClotBody
 		
 		
 		npc.m_fbGunout = false;
-		npc.m_iAttacksTillReload = 5;
+		npc.m_iAttacksTillReload = FT_Ar2Clip[FusionTier()];
 		npc.m_bmovedelay = false;
 		
 		npc.m_iState = 0;
-		npc.m_flSpeed = 180.0;
+		npc.m_flSpeed = FT_Ar2Speed[FusionTier()];
 		npc.m_flNextRangedAttack = 0.0;
 		npc.m_flAttackHappenswillhappen = false;
 		
@@ -249,7 +254,7 @@ public void CombineSoldierAr2_ClotThink(int iNPC)
 	}
 	else
 	{
-		npc.m_flSpeed = 180.0;
+		npc.m_flSpeed = FT_Ar2Speed[FusionTier()];
 	}
 	
 	int PrimaryThreatIndex = npc.m_iTarget;
@@ -359,8 +364,8 @@ public void CombineSoldierAr2_ClotThink(int iNPC)
 					if (npc.m_iAttacksTillReload == 0)
 					{
 						npc.AddGesture("ACT_RELOAD");
-						npc.m_flReloadDelay = GetGameTime(npc.index) + 2.2;
-						npc.m_iAttacksTillReload = 5;
+						npc.m_flReloadDelay = GetGameTime(npc.index) + FT_Ar2Reload[FusionTier()];
+						npc.m_iAttacksTillReload = FT_Ar2Clip[FusionTier()];
 						npc.PlayRangedReloadSound();
 					}
 					
@@ -372,7 +377,7 @@ public void CombineSoldierAr2_ClotThink(int iNPC)
 					NormalizeVector(vecDir, vecDir);
 					float WorldSpaceVec[3]; WorldSpaceCenter(npc.index, WorldSpaceVec);
 
-					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, 10.0, 9000.0, DMG_BULLET, "bullet_tracer01_red");
+					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, FT_Ar2Dmg[FusionTier()], 9000.0, DMG_BULLET, "bullet_tracer01_red");
 					
 					npc.PlayRangedSound();
 				}

@@ -136,7 +136,6 @@ void Blacksmith_Enable(int client, int weapon)
 	{
 		if(!Blacksmith_Any_IsASmith())
 			return;
-		DetectWeaponNoTinker(weapon, client);
 		int account = GetSteamAccountID(client, false);
 		if(account)
 		{
@@ -431,16 +430,6 @@ void Blacksmith_BuildingUsed_Internal(int weapon ,int entity, int client, int ow
 						TinkerTankMage(tinker.Rarity, tinker);
 				}
 			}
-		}
-		if(Attributes_Get(weapon, Attrib_DisallowTinker, 0.0) != 0.0)
-		{
-			ClientCommand(client, "playgamesound items/medshotno1.wav");
-			SetDefaultHudPosition(client);
-			SetGlobalTransTarget(client);
-			ShowSyncHudText(client, SyncHud_Notifaction, "%t", "Blacksmith Underleveled");
-
-			ApplyBuildingCollectCooldown(entity, client, 2.0);
-			return;
 		}
 		if(!BlockNormal)
 		{
@@ -1745,43 +1734,4 @@ public int Anvil_MenuH(Menu menu, MenuAction action, int client, int choice)
 		}
 	}
 	return 0;
-}
-
-
-void DetectWeaponNoTinker(int weapon, int client)
-{
-	if(Attributes_Get(weapon, Attrib_DisallowTinker, 0.0) == 0.0)
-		return;
-
-	SetGlobalTransTarget(client);
-	
-	int account = GetSteamAccountID(client, false);
-	if(!account)
-	{
-		return;
-	}
-
-	TinkerEnum tinker;
-	int found = -1;
-	if(Tinkers)
-	{
-		int length = Tinkers.Length;
-		for(int a; a < length; a++)
-		{
-			Tinkers.GetArray(a, tinker);
-			if(tinker.AccountId == account && tinker.StoreIndex == StoreWeapon[weapon])
-			{
-				found = a;
-				break;
-			}
-		}
-	}
-	if(found == -1)
-	{
-		return;
-	}
-
-	tinker.Rarity = -1;
-	Tinkers.Erase(found);
-	PrintToChat(client, "%T", "Removed Tinker Attributes", client);
 }

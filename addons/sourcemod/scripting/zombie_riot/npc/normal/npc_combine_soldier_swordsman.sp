@@ -1,6 +1,12 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_SwordsmanSpeed[DIFF_TIER_MAX] = {200.0, 210.0, 220.0, 220.0, 220.0};
+static const float FT_SwordsmanShockStart[DIFF_TIER_MAX] = {22500.0, 40000.0, 62500.0, 62500.0, 62500.0};
+static const float FT_SwordsmanShockReach[DIFF_TIER_MAX] = {100.0, 200.0, 250.0, 250.0, 250.0};
+static const float FT_SwordsmanKnockback[DIFF_TIER_MAX] = {350.0, 350.0, 350.0, 500.0, 500.0};
+static const float FT_SwordsmanShockCD[DIFF_TIER_MAX] = {5.0, 5.0, 5.0, 3.0, 3.0};
+
 static const char g_DeathSounds[][] = {
 	"npc/combine_soldier/die1.wav",
 	"npc/combine_soldier/die2.wav",
@@ -182,7 +188,7 @@ methodmap CombineSwordsman < CClotBody
 			
 
 		npc.m_iState = 0;
-		npc.m_flSpeed = 200.0;
+		npc.m_flSpeed = FT_SwordsmanSpeed[FusionTier()];
 		npc.m_flNextRangedAttack = 0.0;
 		npc.m_flNextRangedSpecialAttack = 0.0;
 		npc.m_flNextMeleeAttack = 0.0;
@@ -244,6 +250,7 @@ public void CombineSwordsman_ClotThink(int iNPC)
 	}
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.1;
+	FT_ReflectThink(npc.index, npc.m_fbRangedSpecialOn && FusionTier() >= DIFF_TIER_ULTIMATE);
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
@@ -283,7 +290,7 @@ public void CombineSwordsman_ClotThink(int iNPC)
 			npc.SetGoalEntity(PrimaryThreatIndex);
 		}
 
-		if(npc.m_flNextRangedSpecialAttack < GetGameTime(npc.index) && flDistanceToTarget < 22500 || npc.m_fbRangedSpecialOn)
+		if(npc.m_flNextRangedSpecialAttack < GetGameTime(npc.index) && flDistanceToTarget < FT_SwordsmanShockStart[FusionTier()] || npc.m_fbRangedSpecialOn)
 		{
 	//		npc.FaceTowards(vecTarget, 20000.0);
 			if(!npc.m_fbRangedSpecialOn)
@@ -298,7 +305,7 @@ public void CombineSwordsman_ClotThink(int iNPC)
 			if(npc.m_flRangedSpecialDelay < GetGameTime(npc.index))
 			{
 				npc.m_fbRangedSpecialOn = false;
-				npc.m_flNextRangedSpecialAttack = GetGameTime(npc.index) + 5.0;
+				npc.m_flNextRangedSpecialAttack = GetGameTime(npc.index) + FT_SwordsmanShockCD[FusionTier()];
 				npc.PlayRangedAttackSecondarySound();
 	
 				float vecSpread = 0.1;
@@ -336,7 +343,7 @@ public void CombineSwordsman_ClotThink(int iNPC)
 				npc.DispatchParticleEffect(npc.index, "mvm_soldier_shockwave", NULL_VECTOR, NULL_VECTOR, NULL_VECTOR, npc.FindAttachment("anim_attachment_LH"), PATTACH_POINT_FOLLOW, true);
 				
 				{
-					FireBullet(npc.index, npc.index, WorldSpaceVec, vecDir, 60.0, 100.0, DMG_CLUB, "bullet_tracer02_blue", _,_,"anim_attachment_LH");
+					FireBullet(npc.index, npc.index, WorldSpaceVec, vecDir, 60.0, FT_SwordsmanShockReach[FusionTier()], DMG_CLUB, "bullet_tracer02_blue", _,_,"anim_attachment_LH");
 				}
 			}
 		}
@@ -376,7 +383,7 @@ public void CombineSwordsman_ClotThink(int iNPC)
 								SDKHooks_TakeDamage(target, npc.index, npc.index, 60.0, DMG_CLUB, -1, _, vecHit);
 							}
 							
-							Custom_Knockback(npc.index, target, 350.0);
+							Custom_Knockback(npc.index, target, FT_SwordsmanKnockback[FusionTier()]);
 							
 							// Hit particle
 							
@@ -414,6 +421,7 @@ public void CombineSwordsman_ClotThink(int iNPC)
 
 public Action CombineSwordsman_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
+	FT_ReflectDamage(victim, attacker, inflictor, damagetype, 15.0, 0.0);
 	//Valid attackers only.
 	if(attacker <= 0)
 		return Plugin_Continue;
@@ -437,6 +445,7 @@ public Action CombineSwordsman_OnTakeDamage(int victim, int &attacker, int &infl
 
 public void CombineSwordsman_NPCDeath(int entity)
 {
+	FT_ReflectStop(entity);
 	CombineSwordsman npc = view_as<CombineSwordsman>(entity);
 	if(!npc.m_bGib)
 	{

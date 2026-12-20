@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_PoliceSmgSpeed[DIFF_TIER_MAX] = {180.0, 200.0, 220.0, 220.0, 220.0};
+static const float FT_PoliceSmgReload[DIFF_TIER_MAX] = {1.75, 1.75, 1.75, 1.2, 1.2};
+static const int FT_PoliceSmgClip[DIFF_TIER_MAX] = {45, 45, 45, 45, 60};
+static const float FT_PoliceSmgDmg[DIFF_TIER_MAX] = {10.0, 10.0, 10.0, 10.0, 12.0};
+
 static char g_DeathSounds[][] = {
 	"npc/metropolice/die1.wav",
 	"npc/metropolice/die2.wav",
@@ -180,11 +185,11 @@ methodmap CombinePoliceSmg < CClotBody
 		npc.m_iStepNoiseType = STEPSOUND_NORMAL;	
 		npc.m_iNpcStepVariation = STEPTYPE_COMBINE;
 		
-		npc.m_iAttacksTillReload = 45;
+		npc.m_iAttacksTillReload = FT_PoliceSmgClip[FusionTier()];
 		npc.m_bmovedelay = false;
 		
 		npc.m_iState = 0;
-		npc.m_flSpeed = 180.0;
+		npc.m_flSpeed = FT_PoliceSmgSpeed[FusionTier()];
 		npc.m_flNextRangedAttack = 0.0;
 		npc.m_flAttackHappenswillhappen = false;
 		
@@ -303,7 +308,7 @@ public void CombinePoliceSmg_ClotThink(int iNPC)
 						int iActivity_melee = npc.LookupActivity("ACT_RUN_AIM_RIFLE");
 						if(iActivity_melee > 0) npc.StartActivity(iActivity_melee);
 						npc.m_bmovedelay = true;
-						npc.m_flSpeed = 180.0;
+						npc.m_flSpeed = FT_PoliceSmgSpeed[FusionTier()];
 					}
 					npc.StartPathing();
 					
@@ -343,8 +348,8 @@ public void CombinePoliceSmg_ClotThink(int iNPC)
 					if (npc.m_iAttacksTillReload == 0)
 					{
 						npc.AddGesture("ACT_RELOAD_SMG1");
-						npc.m_flReloadDelay = GetGameTime(npc.index) + 1.75;
-						npc.m_iAttacksTillReload = 45;
+						npc.m_flReloadDelay = GetGameTime(npc.index) + FT_PoliceSmgReload[FusionTier()];
+						npc.m_iAttacksTillReload = FT_PoliceSmgClip[FusionTier()];
 						npc.PlayRangedReloadSound();
 					}
 					
@@ -356,7 +361,7 @@ public void CombinePoliceSmg_ClotThink(int iNPC)
 					NormalizeVector(vecDir, vecDir);
 					float WorldSpaceVec[3]; WorldSpaceCenter(npc.index, WorldSpaceVec);
 					
-					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, 10.0, 9000.0, DMG_BULLET, "bullet_tracer01_red");
+					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, FT_PoliceSmgDmg[FusionTier()], 9000.0, DMG_BULLET, "bullet_tracer01_red");
 					
 					npc.PlayRangedSound();
 				}

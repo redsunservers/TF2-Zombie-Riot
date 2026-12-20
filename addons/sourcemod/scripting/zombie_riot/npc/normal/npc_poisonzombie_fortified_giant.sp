@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_PoisonGiantSpeed[DIFF_TIER_MAX] = {110.0, 125.0, 125.0, 150.0, 200.0};
+static const float FT_PoisonGiantMelee[DIFF_TIER_MAX] = {100.0, 125.0, 125.0, 125.0, 150.0};
+static const float FT_PoisonGiantBonus[DIFF_TIER_MAX] = {200.0, 225.0, 225.0, 225.0, 250.0};
+static const float FT_PoisonGiantCD[DIFF_TIER_MAX] = {1.0, 1.0, 0.6, 0.6, 0.6};
+
 static char g_DeathSounds[][] = {
 	"npc/zombie_poison/pz_die1.wav",
 	"npc/zombie_poison/pz_die2.wav",
@@ -147,7 +152,7 @@ methodmap FortifiedGiantPoisonZombie < CClotBody
 		
 		//IDLE
 		npc.m_flAttackHappenswillhappen = false;
-		npc.m_flSpeed = 110.0;
+		npc.m_flSpeed = FT_PoisonGiantSpeed[FusionTier()];
 		npc.StartPathing();
 		
 		return npc;
@@ -259,10 +264,10 @@ public void FortifiedGiantPoisonZombie_ClotThink(int iNPC)
 								{
 									
 									if(!ShouldNpcDealBonusDamage(target))
-										SDKHooks_TakeDamage(target, npc.index, npc.index, 100.0, DMG_CLUB, -1, _, vecHit);
+										SDKHooks_TakeDamage(target, npc.index, npc.index, FT_PoisonGiantMelee[FusionTier()], DMG_CLUB, -1, _, vecHit);
 									
 									else
-										SDKHooks_TakeDamage(target, npc.index, npc.index, 200.0, DMG_CLUB, -1, _, vecHit);
+										SDKHooks_TakeDamage(target, npc.index, npc.index, FT_PoisonGiantBonus[FusionTier()], DMG_CLUB, -1, _, vecHit);
 									
 									// Hit particle
 									
@@ -280,13 +285,13 @@ public void FortifiedGiantPoisonZombie_ClotThink(int iNPC)
 								} 
 							}
 						delete swingTrace;
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 1.0;
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_PoisonGiantCD[FusionTier()];
 						npc.m_flAttackHappenswillhappen = false;
 					}
 					else if (npc.m_flAttackHappens_bullshit < GetGameTime(npc.index) && npc.m_flAttackHappenswillhappen)
 					{
 						npc.m_flAttackHappenswillhappen = false;
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 1.0;
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_PoisonGiantCD[FusionTier()];
 					}
 				}
 			}

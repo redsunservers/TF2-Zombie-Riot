@@ -1,6 +1,9 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_TorsolessSpeed[DIFF_TIER_MAX] = {150.0, 175.0, 225.0, 250.0, 300.0};
+static const float FT_TorsolessMelee[DIFF_TIER_MAX] = {30.0, 40.0, 45.0, 50.0, 60.0};
+
 static char g_DeathSounds[][] = {
 	"npc/zombie/zombie_die1.wav",
 	"npc/zombie/zombie_die2.wav",
@@ -155,7 +158,7 @@ methodmap TorsolessHeadcrabZombie < CClotBody
 		func_NPCThink[npc.index] = TorsolessHeadcrabZombie_ClotThink;		
 		
 		//IDLE
-		npc.m_flSpeed = 150.0;
+		npc.m_flSpeed = FT_TorsolessSpeed[FusionTier()];
 		npc.m_flAttackHappenswillhappen = false;
 		npc.StartPathing();
 		
@@ -244,7 +247,7 @@ public void TorsolessHeadcrabZombie_ClotThink(int iNPC)
 						TR_GetEndPosition(vecHit, swingTrace);
 						if(target > 0) 
 						{
-							SDKHooks_TakeDamage(target, npc.index, npc.index, 30.0, DMG_CLUB, -1, _, vecHit);
+							SDKHooks_TakeDamage(target, npc.index, npc.index, FT_TorsolessMelee[FusionTier()], DMG_CLUB, -1, _, vecHit);
 							
 							
 								

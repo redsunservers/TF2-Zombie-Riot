@@ -1,6 +1,9 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_TrickstabberCD[DIFF_TIER_MAX] = {1.0, 0.8, 0.6, 0.6, 0.6};
+static const float FT_TrickstabberStab[DIFF_TIER_MAX] = {1.0, 1.0, 1.0, 3.0, 3.0};
+
 static const char g_DeathSounds[][] = {
 	"vo/spy_paincrticialdeath01.mp3",
 	"vo/spy_paincrticialdeath02.mp3",
@@ -242,6 +245,8 @@ public void SpyTrickstabber_ClotThink(int iNPC)
 	}
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.1;
+	if(FusionTier() >= DIFF_TIER_ULTIMATE)
+		b_CannotBeBackstabbed[npc.index] = true;
 
 	
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
@@ -311,7 +316,7 @@ public void SpyTrickstabber_ClotThink(int iNPC)
 								{
 									
 									if(!ShouldNpcDealBonusDamage(target))
-										SDKHooks_TakeDamage(target, npc.index, npc.index, 70.0, DMG_CLUB, -1, _, vecHit);
+										SDKHooks_TakeDamage(target, npc.index, npc.index, 70.0 * FT_StabMulti(npc.index, target, FT_TrickstabberStab[FusionTier()]), DMG_CLUB, -1, _, vecHit);
 									else
 										SDKHooks_TakeDamage(target, npc.index, npc.index, 400.0, DMG_CLUB, -1, _, vecHit);
 									
@@ -324,13 +329,13 @@ public void SpyTrickstabber_ClotThink(int iNPC)
 								} 
 							}
 						delete swingTrace;
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 1.0;
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_TrickstabberCD[FusionTier()];
 						npc.m_flAttackHappenswillhappen = false;
 					}
 					else if (npc.m_flAttackHappens_bullshit < GetGameTime(npc.index) && npc.m_flAttackHappenswillhappen)
 					{
 						npc.m_flAttackHappenswillhappen = false;
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 1.0;
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_TrickstabberCD[FusionTier()];
 					}
 				}
 			}

@@ -1,6 +1,18 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+#define TFW_KLAXON_SOUND	"mvm/mvm_cpoint_klaxon.wav"
+#define TFW_KLAXON_TIME		1.2
+static const float TFW_MassIonCooldown[DIFF_TIER_MAX] = {0.0, 30.0, 20.0, 20.0, 20.0};
+static const float TFW_MassIonExtraRadius[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 25.0, 50.0};
+static float TFW_MassIonNext[MAXENTITIES];
+static float TFW_MassIonFire[MAXENTITIES];
+static float TFW_NextTelegraph[MAXENTITIES];
+static float TFW_MassIonSecond[MAXENTITIES];
+#define TFW_BEAM_TURN_RATE	15.0
+static float TFW_BeamTurnLast[MAXENTITIES];
+static int TFW_SelfRef[MAXENTITIES];
+
 
 static const char g_DeathSounds[][] = {
 	"weapons/rescue_ranger_teleport_receive_01.wav",
@@ -90,6 +102,7 @@ static void ClotPrecache()
 	
 	PrecacheSound("weapons/physcannon/energy_sing_loop4.wav", true);
 	PrecacheSound("weapons/physcannon/physcannon_drop.wav", true);
+	PrecacheSound(TFW_KLAXON_SOUND, true);
 
 	PrecacheSoundArray(g_DefaultLaserLaunchSound);
 	gExplosive1 = PrecacheModel("materials/sprites/sprite_fire01.vmt");
@@ -411,6 +424,10 @@ methodmap TrueFusionWarrior < CClotBody
 		
 		npc.m_flTimebeforekamehameha = GetGameTime(npc.index) + 10.0;
 		npc.m_flNextPull = GetGameTime(npc.index) + 5.0;
+		TFW_MassIonNext[npc.index] = GetGameTime(npc.index) + TFW_MassIonCooldown[FusionTier()];
+		TFW_MassIonSecond[npc.index] = 0.0;
+		TFW_SelfRef[npc.index] = EntIndexToEntRef(npc.index);
+		TFW_MassIonFire[npc.index] = 0.0;
 		npc.m_bInKame = false;
 		
 		Citizen_MiniBossSpawn();
@@ -565,6 +582,7 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 	}
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.10;
+	TFW_MassIonThink(npc);
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
@@ -676,12 +694,16 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 				{
 					npc.m_flTimebeforekamehameha = GetGameTime(npc.index) + (npc.Anger ? 35.0 : 35.0);
 					npc.m_bInKame = true;
+					TFW_BeamTurnLast[npc.index] = GetGameTime(npc.index);
 					Invoke_TrueFusionWarrior_Kameha(npc);
 				}
 			}
 			if(npc.m_bInKame)
 			{
-				npc.FaceTowards(vecTarget, 650.0);
+				if(InFusionTierSet())
+					TFW_BeamTurn(npc, vecTarget);
+				else
+					npc.FaceTowards(vecTarget, 650.0);
 				npc.StopPathing();
 				
 				npc.m_flSpeed = 0.0;
@@ -702,16 +724,18 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 			{
 				if (!npc.Anger)
 				{
-					npc.FaceTowards(vecTarget, 500.0);
-					npc.FireRocket(vPredictedPos, 8.0 * RaidModeScaling, 800.0, "models/effects/combineball.mdl", 1.0);	
+					if(!npc.m_bInKame || !InFusionTierSet())
+						npc.FaceTowards(vecTarget, 500.0);
+					TFW_BallKnockback(npc.FireRocket(vPredictedPos, 8.0 * RaidModeScaling, TFW_BallSpeed(800.0), "models/effects/combineball.mdl", 1.0));	
 					npc.m_flNextRangedAttack = GetGameTime(npc.index) + 4.0;
 					npc.PlayRangedSound();
 					npc.AddGesture("ACT_MP_THROW");
 				}
 				else if (npc.Anger)
 				{
-					npc.FaceTowards(vecTarget, 500.0);
-					npc.FireRocket(vPredictedPos, 8.0 * RaidModeScaling, 800.0, "models/effects/combineball.mdl", 1.0);	
+					if(!npc.m_bInKame || !InFusionTierSet())
+						npc.FaceTowards(vecTarget, 500.0);
+					TFW_BallKnockback(npc.FireRocket(vPredictedPos, 8.0 * RaidModeScaling, TFW_BallSpeed(800.0), "models/effects/combineball.mdl", 1.0));	
 					npc.m_flNextRangedAttack = GetGameTime(npc.index) + 3.0;
 					npc.PlayRangedSound();
 					npc.AddGesture("ACT_MP_THROW");
@@ -719,7 +743,7 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 			}
 			if(!NpcStats_IsEnemySilenced(npc.index))
 			{
-				if(npc.m_flNextPull < GetGameTime(npc.index) && !npc.m_bInKame)
+				if(npc.m_flNextPull < GetGameTime(npc.index) && !npc.m_bInKame && !InFusionTierSet())
 				{
 					if (!npc.Anger)
 					{
@@ -830,15 +854,16 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 			{
 				if (!npc.Anger)
 				{
-					npc.FaceTowards(vecTarget, 500.0);
-					npc.FireRocket(vPredictedPos, 3.0 * RaidModeScaling, 700.0, "models/effects/combineball.mdl", 1.0);	
+					if(!npc.m_bInKame || !InFusionTierSet())
+						npc.FaceTowards(vecTarget, 500.0);
+					TFW_BallKnockback(npc.FireRocket(vPredictedPos, 3.0 * RaidModeScaling, TFW_BallSpeed(700.0), "models/effects/combineball.mdl", 1.0));	
 					npc.m_iAmountProjectiles += 1;
 					npc.PlayRangedSound();
 					npc.AddGesture("ACT_MP_THROW");
 					npc.m_flNextRangedBarrage_Singular = GetGameTime(npc.index) + 0.15;
 					
 					if(i_RaidGrantExtra[npc.index] >= 5)
-						TrueFusionwarrior_IOC_Invoke(EntIndexToEntRef(npc.index), closest);
+						TrueFusionwarrior_IOC_Invoke(EntIndexToEntRef(npc.index), closest, 0.0);
 						
 					if (npc.m_iAmountProjectiles >= 8)
 					{
@@ -849,14 +874,15 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 				else if (npc.Anger)
 				{
 					
-					npc.FaceTowards(vecTarget, 500.0);
-					npc.FireRocket(vPredictedPos, 3.0 * RaidModeScaling, 700.0, "models/effects/combineball.mdl", 1.0);
+					if(!npc.m_bInKame || !InFusionTierSet())
+						npc.FaceTowards(vecTarget, 500.0);
+					TFW_BallKnockback(npc.FireRocket(vPredictedPos, 3.0 * RaidModeScaling, TFW_BallSpeed(700.0), "models/effects/combineball.mdl", 1.0));
 					npc.m_iAmountProjectiles += 1;
 					npc.PlayRangedSound();
 					npc.AddGesture("ACT_MP_THROW");
 					
 					if(i_RaidGrantExtra[npc.index] >= 5)
-						TrueFusionwarrior_IOC_Invoke(EntIndexToEntRef(npc.index), closest);
+						TrueFusionwarrior_IOC_Invoke(EntIndexToEntRef(npc.index), closest, 0.0);
 						
 					npc.m_flNextRangedBarrage_Singular = GetGameTime(npc.index) + 0.15;
 					if (npc.m_iAmountProjectiles >= 12)
@@ -884,6 +910,8 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 							if(Succeed)
 							{
 								npc.PlayTeleportSound();
+								if(FusionTier() >= DIFF_TIER_EXTREME)
+									FT_SwapTankAndDps(npc.index);
 							}
 							else
 							{
@@ -905,6 +933,8 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 							if(Succeed)
 							{
 								npc.PlayTeleportSound();
+								if(FusionTier() >= DIFF_TIER_EXTREME)
+									FT_SwapTankAndDps(npc.index);
 							}
 							else
 							{
@@ -1099,12 +1129,14 @@ static Action TrueFusionWarrior_TBB_Tick(int client)
 		return Plugin_Stop;
 	}
 
+	if(InFusionTierSet())
+		TFW_BeamTelegraph(npc);
 	if(fl_BEAM_ChargeUpTime[npc.index] > GameTime)
 		return Plugin_Continue;
 
 	Basic_NPC_Laser Data;
 	Data.npc = npc;
-	Data.Radius = 45.0;
+	Data.Radius = TFW_BeamRadius();
 	Data.Range = 2000.0;
 	//divided by 6 since its every tick, and by TickrateModify
 	Data.Close_Dps = RaidModeScaling * (npc.Anger ? 20.0 : 15.0) / 6.0 / TickrateModify/ ReturnEntityAttackspeed(npc.index);
@@ -1112,12 +1144,13 @@ static Action TrueFusionWarrior_TBB_Tick(int client)
 	Data.Color = (npc.Anger ? {238, 221, 68, 60} : {255, 255, 255, 30});
 	Data.DoEffects = true;
 	Basic_NPC_Laser_Logic(Data);
+	TFW_ExtraBeams(npc, Data);
 
 	return Plugin_Continue;
 }
 
 
-public void TrueFusionwarrior_IOC_Invoke(int ref, int enemy)
+public void TrueFusionwarrior_IOC_Invoke(int ref, int enemy, float boomRadius)
 {
 	int entity = EntRefToEntIndex(ref);
 	if(IsValidEntity(entity))
@@ -1138,9 +1171,11 @@ public void TrueFusionwarrior_IOC_Invoke(int ref, int enemy)
 		WritePackFloat(data, vecTarget[2]);
 		WritePackCell(data, distance); // Distance
 		WritePackFloat(data, 0.0); // nphi
-		WritePackFloat(data, IOCDist); // Range
+		WritePackFloat(data, boomRadius > 0.0 ? boomRadius : IOCDist); // Range
 		WritePackFloat(data, IOCdamage); // Damge
 		WritePackCell(data, ref);
+		if(boomRadius > 0.0)
+			WritePackFloat(data, boomRadius);
 		ResetPack(data);
 		TrueFusionwarrior_IonAttack(data);
 	}
@@ -1179,6 +1214,7 @@ public void TrueFusionwarrior_DrawIonBeam(float startPosition[3], const int colo
 		float Ionrange = ReadPackFloat(data);
 		float Iondamage = ReadPackFloat(data);
 		int client = EntRefToEntIndex(ReadPackCell(data));
+		float IonBoom = view_as<DataPack>(data).IsReadable() ? ReadPackFloat(data) : 0.0;
 		
 		if(!IsValidEntity(client) || b_NpcHasDied[client])
 		{
@@ -1275,6 +1311,8 @@ public void TrueFusionwarrior_DrawIonBeam(float startPosition[3], const int colo
 		WritePackFloat(nData, Ionrange);
 		WritePackFloat(nData, Iondamage);
 		WritePackCell(nData, EntIndexToEntRef(client));
+		if(IonBoom > 0.0)
+			WritePackFloat(nData, IonBoom);
 		ResetPack(nData);
 		
 		if (Iondistance > -30)
@@ -1283,10 +1321,12 @@ public void TrueFusionwarrior_DrawIonBeam(float startPosition[3], const int colo
 		{
 			startPosition[2] += 25.0;
 			if(!b_Anger[client])
-				makeexplosion(client, startPosition, RoundToCeil(Iondamage), 100);
+				makeexplosion(client, startPosition, RoundToCeil(Iondamage), IonBoom > 0.0 ? RoundToCeil(IonBoom) : 100);
 				
 			else if(b_Anger[client])
-				makeexplosion(client, startPosition, RoundToCeil(Iondamage * 1.25), 120);
+				makeexplosion(client, startPosition, RoundToCeil(Iondamage * 1.25), IonBoom > 0.0 ? RoundToCeil(IonBoom) : 120);
+			if(IonBoom <= 0.0)
+				TFW_IonKnock(client, startPosition, b_Anger[client] ? 120.0 : 100.0);
 				
 			startPosition[2] -= 25.0;
 			TE_SetupExplosion(startPosition, gExplosive1, 10.0, 1, 0, 0, 0);
@@ -1455,4 +1495,238 @@ void TrueFusionSelfDefense(TrueFusionWarrior npc, float gameTime)
 public void Raidmode_Fusion_Warrior_Win(int entity)
 {
 	i_RaidGrantExtra[entity] = RAIDITEM_INDEX_WIN_COND;
+}
+
+static float TFW_BallSpeed(float speed)
+{
+	return InFusionTierSet() ? 500.0 : speed;
+}
+
+static float TFW_BeamRadius()
+{
+	return InFusionTierSet() ? 25.0 : 45.0;
+}
+
+static void TFW_BallKnockback(int ball)
+{
+	if(ball > MaxClients && FusionTier() >= DIFF_TIER_HARD)
+		SDKHook(ball, SDKHook_StartTouch, TFW_BallTouch);
+}
+
+static Action TFW_BallTouch(int entity, int other)
+{
+	if(other > 0 && other <= MaxClients && IsClientInGame(other) && GetTeam(other) == TFTeam_Red)
+	{
+		int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+		if(owner > MaxClients && IsValidEntity(owner))
+			Custom_Knockback(owner, other, 500.0);
+	}
+	return Plugin_Continue;
+}
+
+static void TFW_MassIonThink(TrueFusionWarrior npc)
+{
+	int tier = FusionTier();
+	if(tier < DIFF_TIER_HARD)
+		return;
+
+	if(TFW_MassIonSecond[npc.index] > 0.0 && TFW_MassIonSecond[npc.index] <= GetGameTime())
+	{
+		TFW_MassIonSecond[npc.index] = 0.0;
+		TFW_MassIonPlace(npc);
+	}
+
+	if(TFW_MassIonFire[npc.index] > 0.0)
+	{
+		if(TFW_MassIonFire[npc.index] > GetGameTime())
+			return;
+
+		TFW_MassIonFire[npc.index] = 0.0;
+		TFW_MassIonPlace(npc);
+		if(tier >= DIFF_TIER_ULTIMATE)
+			TFW_MassIonSecond[npc.index] = GetGameTime() + 1.2;
+
+		return;
+	}
+
+	float gameTime = GetGameTime(npc.index);
+	if(TFW_MassIonNext[npc.index] > gameTime)
+		return;
+
+	TFW_MassIonNext[npc.index] = gameTime + TFW_MassIonCooldown[tier];
+	TFW_MassIonFire[npc.index] = GetGameTime() + TFW_KLAXON_TIME;
+	EmitSoundToAll(TFW_KLAXON_SOUND);
+	npc.AddGesture("ACT_MP_THROW");
+}
+
+static void TFW_BeamTelegraph(TrueFusionWarrior npc)
+{
+	float now = GetGameTime();
+	if(TFW_NextTelegraph[npc.index] > now)
+		return;
+
+	TFW_NextTelegraph[npc.index] = now + 0.1;
+
+	float start[3], angles[3];
+	TFW_BeamAngles(npc, start, angles);
+	TFW_TelegraphRect(npc, start, angles, 0.0);
+	int tier = FusionTier();
+	if(tier >= DIFF_TIER_ULTIMATE)
+	{
+		TFW_TelegraphRect(npc, start, angles, 135.0);
+		TFW_TelegraphRect(npc, start, angles, -135.0);
+	}
+	else if(tier >= DIFF_TIER_SAVAGE)
+	{
+		TFW_TelegraphRect(npc, start, angles, 180.0);
+	}
+}
+
+static void TFW_MassIonPlace(TrueFusionWarrior npc)
+{
+	float radius = (npc.Anger ? 75.0 : 50.0) + TFW_MassIonExtraRadius[FusionTier()];
+	int ref = EntIndexToEntRef(npc.index);
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client) && IsPlayerAlive(client) && dieingstate[client] == 0 && TeutonType[client] == 0 && GetTeam(client) == TFTeam_Red)
+			TrueFusionwarrior_IOC_Invoke(ref, client, radius);
+	}
+}
+
+static void TFW_BeamAngles(TrueFusionWarrior npc, float start[3], float angles[3])
+{
+	WorldSpaceCenter(npc.index, start);
+	GetEntPropVector(npc.index, Prop_Data, "m_angRotation", angles);
+	int iPitch = npc.LookupPoseParameter("body_pitch");
+	if(iPitch >= 0)
+		angles[0] = -npc.GetPoseParameter(iPitch);
+}
+
+static void TFW_TelegraphRect(TrueFusionWarrior npc, const float start[3], const float baseAngles[3], float yawOffset)
+{
+	float from[3], angles[3];
+	for(int i; i < 3; i++)
+	{
+		from[i] = start[i];
+		angles[i] = baseAngles[i];
+	}
+	angles[1] += yawOffset;
+
+	Ruina_Laser_Logic Laser;
+	Laser.client = npc.index;
+	Laser.DoForwardTrace_Custom(angles, from, 2000.0);
+	if(!Laser.trace_hit)
+		return;
+
+	float feet[3];
+	GetAbsOrigin(npc.index, feet);
+	float dx = Laser.End_Point[0] - Laser.Start_Point[0];
+	float dy = Laser.End_Point[1] - Laser.Start_Point[1];
+	float length = SquareRoot(dx * dx + dy * dy);
+	if(length < 1.0)
+		return;
+
+	float radius = TFW_BeamRadius();
+	float sx = -dy / length * radius;
+	float sy = dx / length * radius;
+	float corner[4][3];
+	corner[0][0] = Laser.Start_Point[0] + sx;
+	corner[0][1] = Laser.Start_Point[1] + sy;
+	corner[1][0] = Laser.End_Point[0] + sx;
+	corner[1][1] = Laser.End_Point[1] + sy;
+	corner[2][0] = Laser.End_Point[0] - sx;
+	corner[2][1] = Laser.End_Point[1] - sy;
+	corner[3][0] = Laser.Start_Point[0] - sx;
+	corner[3][1] = Laser.Start_Point[1] - sy;
+	for(int i; i < 4; i++)
+	{
+		corner[i][2] = feet[2] + 5.0;
+	}
+
+	for(int i; i < 4; i++)
+	{
+		TE_SetupBeamPoints(corner[i], corner[(i + 1) % 4], g_Ruina_BEAM_Laser, 0, 0, 0, 0.12, 3.0, 3.0, 0, 0.0, {255, 60, 60, 255}, 0);
+		TE_SendToAll();
+	}
+}
+
+static void TFW_ExtraBeams(TrueFusionWarrior npc, Basic_NPC_Laser Data)
+{
+	int tier = FusionTier();
+	if(tier < DIFF_TIER_SAVAGE)
+		return;
+
+	float start[3], angles[3];
+	TFW_BeamAngles(npc, start, angles);
+	if(tier >= DIFF_TIER_ULTIMATE)
+	{
+		TFW_SideBeam(npc, Data, start, angles, 135.0);
+		TFW_SideBeam(npc, Data, start, angles, -135.0);
+	}
+	else
+	{
+		TFW_SideBeam(npc, Data, start, angles, 180.0);
+	}
+}
+
+static void TFW_SideBeam(TrueFusionWarrior npc, Basic_NPC_Laser Data, const float start[3], const float baseAngles[3], float yawOffset)
+{
+	float from[3], angles[3];
+	for(int i; i < 3; i++)
+	{
+		from[i] = start[i];
+		angles[i] = baseAngles[i];
+	}
+	angles[1] += yawOffset;
+
+	Ruina_Laser_Logic Laser;
+	Laser.client = npc.index;
+	Laser.DoForwardTrace_Custom(angles, from, Data.Range);
+	if(!Laser.trace_hit)
+		return;
+
+	float diameter = Data.Radius * 2.0;
+	TE_SetupBeamPoints(Laser.Start_Point, Laser.End_Point, g_Ruina_BEAM_Laser, 0, 0, 0, 0.11, diameter * 0.64, diameter * 0.64, 0, 1.0, Data.Color, 3);
+	TE_SendToAll(0.0);
+	TE_SetupBeamPoints(Laser.Start_Point, Laser.End_Point, g_Ruina_BEAM_Laser, 0, 0, 0, 0.11, diameter * 0.3, diameter * 0.3, 0, 1.0, {255, 255, 255, 120}, 3);
+	TE_SendToAll(0.0);
+
+	Laser.Radius = Data.Radius;
+	Laser.Enumerate_Simple();
+	float maxDist = Data.Range * Data.Range;
+	for(int loop = 0; loop < sizeof(i_Ruina_Laser_BEAM_HitDetected); loop++)
+	{
+		int victim = i_Ruina_Laser_BEAM_HitDetected[loop];
+		if(!victim)
+			break;
+
+		float pos[3];
+		GetEntPropVector(victim, Prop_Send, "m_vecOrigin", pos);
+		float ratio = GetVectorDistance(Laser.Start_Point, pos, true) / maxDist;
+		float damage = Data.Close_Dps + (Data.Long_Dps - Data.Close_Dps) * ratio;
+		if(damage < 0.0)
+			damage *= -1.0;
+
+		SDKHooks_TakeDamage(victim, npc.index, npc.index, damage, DMG_PLASMA);
+	}
+}
+
+static void TFW_IonKnock(int entity, const float center[3], float radius)
+{
+	if(TFW_SelfRef[entity] != EntIndexToEntRef(entity) || FusionTier() < DIFF_TIER_ULTIMATE)
+		return;
+
+	FT_KnockAway(entity, center, radius, 1000.0, -30.0, false);
+}
+
+static void TFW_BeamTurn(TrueFusionWarrior npc, float vecTarget[3])
+{
+	float now = GetGameTime(npc.index);
+	float elapsed = now - TFW_BeamTurnLast[npc.index];
+	TFW_BeamTurnLast[npc.index] = now;
+	if(elapsed <= 0.0)
+		return;
+	if(elapsed > 0.2)
+		elapsed = 0.2;
+	npc.FaceTowards(vecTarget, TFW_BEAM_TURN_RATE * elapsed / 0.015);
 }

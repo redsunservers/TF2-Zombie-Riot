@@ -1,5 +1,14 @@
 #pragma semicolon 1
 #pragma newdecls required
+static const float FT_TinySplitDamage[DIFF_TIER_MAX] = {1.0, 1.0, 1.2, 1.2, 1.2};
+static const float FT_TinySplitKnock[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 250.0, 250.0};
+
+static int FT_TinySplits[MAXENTITIES];
+
+void FlyingArmorTiny_SetSplits(int entity, int splits)
+{
+	FT_TinySplits[entity] = splits;
+}
 
 static const char g_DeathSounds[][] = {
 	")physics/metal/metal_canister_impact_hard1.wav",
@@ -181,6 +190,7 @@ methodmap FlyingArmorTiny < CClotBody
 
 
 		func_NPCDeath[npc.index] = FlyingArmorTiny_NPCDeath;
+		FT_TinySplits[npc.index] = 0;
 		func_NPCOnTakeDamage[npc.index] = FlyingArmorTiny_OnTakeDamage;
 		func_NPCThink[npc.index] = FlyingArmorTiny_ClotThink;
 		
@@ -380,6 +390,25 @@ public Action FlyingArmorTiny_OnTakeDamage(int victim, int &attacker, int &infli
 public void FlyingArmorTiny_NPCDeath(int entity)
 {
 	FlyingArmorTiny npc = view_as<FlyingArmorTiny>(entity);
+	if(FT_TinySplits[entity] > 0 && !NpcStats_IsEnemySilenced(entity))
+	{
+		int maxhealth = ReturnEntityMaxHealth(entity) / 2;
+		if(maxhealth < 1)
+			maxhealth = 1;
+
+		float pos[3]; GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+		float ang[3]; GetEntPropVector(entity, Prop_Data, "m_angRotation", ang);
+		int spawn_index = NPC_CreateByName("npc_flying_armor_tiny_swords", -1, pos, ang, GetTeam(entity));
+		if(spawn_index > MaxClients)
+		{
+			NpcStats_CopyStats(entity, spawn_index);
+			NpcAddedToZombiesLeftCurrently(spawn_index, true);
+			SetEntProp(spawn_index, Prop_Data, "m_iHealth", maxhealth);
+			SetEntProp(spawn_index, Prop_Data, "m_iMaxHealth", maxhealth);
+			FT_TinySplits[spawn_index] = FT_TinySplits[entity] - 1;
+			FlyingArmorTiny_SplitEffects(entity, spawn_index);
+		}
+	}
 	if(!npc.m_bGib)
 	{
 		npc.PlayDeathSound();	
@@ -391,4 +420,17 @@ public void FlyingArmorTiny_NPCDeath(int entity)
 		RemoveEntity(npc.m_iWearable2);
 	if(IsValidEntity(npc.m_iWearable3))
 		RemoveEntity(npc.m_iWearable3);
+}
+
+void FlyingArmorTiny_SplitEffects(int parent, int child)
+{
+	int tier = FusionTier();
+	fl_Extra_Damage[child] *= FT_TinySplitDamage[tier];
+	if(FT_TinySplitKnock[tier] > 0.0)
+	{
+		float pos[3];
+		GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
+		ParticleEffectAt(pos, "Explosion_ShockWave_01", 1.0);
+		FT_KnockAway(parent, pos, 150.0, FT_TinySplitKnock[tier], -30.0, false);
+	}
 }

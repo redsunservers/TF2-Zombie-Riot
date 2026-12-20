@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_SoldierGiantGraveSpeed[DIFF_TIER_MAX] = {200.0, 210.0, 210.0, 210.0, 210.0};
+static const float FT_GiantGraveStep[DIFF_TIER_MAX] = {0.2, 0.2, 0.1, 0.1, 0.1};
+static const int FT_GiantGraveMax[DIFF_TIER_MAX] = {5, 5, 5, 9, 9};
+static const int FT_GiantGraveDiv[DIFF_TIER_MAX] = {7, 7, 7, 7, 5};
+
 static const char g_DeathSounds[][] = {
 	"vo/soldier_paincrticialdeath01.mp3",
 	"vo/soldier_paincrticialdeath02.mp3",
@@ -176,7 +181,7 @@ methodmap SoldierGiant < CClotBody
 		
 		
 		GiveNpcOutLineLastOrBoss(npc.index, true);
-		npc.m_flSpeed = 200.0;
+		npc.m_flSpeed = FT_SoldierGiantGraveSpeed[FusionTier()];
 		npc.g_TimesSummoned = 0;
 		
 		int skin = 5;
@@ -370,7 +375,7 @@ public void SoldierGiant_ClotDamaged_Post(int victim, int attacker, int inflicto
 		int maxhealth = ReturnEntityMaxHealth(npc.index);
 		
 		float ratio = float(GetEntProp(npc.index, Prop_Data, "m_iHealth")) / float(maxhealth);
-		if(0.9-(npc.g_TimesSummoned*0.2) > ratio)
+		if(npc.g_TimesSummoned < FT_GiantGraveMax[FusionTier()] && 0.9-(npc.g_TimesSummoned*FT_GiantGraveStep[FusionTier()]) > ratio)
 		{
 			if(MaxEnemiesAllowedSpawnNext(1) <= (EnemyNpcAlive - EnemyNpcAliveStatic))
 			{
@@ -382,7 +387,7 @@ public void SoldierGiant_ClotDamaged_Post(int victim, int attacker, int inflicto
 			fl_TotalArmor[npc.index] = 1.0;
 			//yay i spawned, im now thinn :3
 			npc.g_TimesSummoned++;
-			maxhealth /= 7;
+			maxhealth /= FT_GiantGraveDiv[FusionTier()];
 			for(int i; i<1; i++)
 			{
 				float pos[3]; GetEntPropVector(npc.index, Prop_Data, "m_vecAbsOrigin", pos);

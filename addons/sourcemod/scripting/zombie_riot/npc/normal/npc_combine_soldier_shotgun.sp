@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const int FT_ShotgunPellets[DIFF_TIER_MAX] = {3, 4, 4, 4, 4};
+static const int FT_ShotgunShots[DIFF_TIER_MAX] = {6, 6, 8, 8, 8};
+static const float FT_ShotgunReload[DIFF_TIER_MAX] = {2.2, 2.2, 2.2, 1.5, 1.5};
+static const float FT_ShotgunDmg[DIFF_TIER_MAX] = {15.0, 15.0, 15.0, 15.0, 17.0};
+
 static char g_DeathSounds[][] = {
 	"npc/combine_soldier/die1.wav",
 	"npc/combine_soldier/die2.wav",
@@ -285,10 +290,10 @@ public void CombineSoldierShotgun_ClotThink(int iNPC)
 				npc.m_flNextRangedAttack = GetGameTime(npc.index) + 1.5;
 				npc.m_iAttacksTillReload += 1;
 				
-				if (npc.m_iAttacksTillReload == 6)
+				if (npc.m_iAttacksTillReload >= FT_ShotgunShots[FusionTier()])
 				{
 					npc.AddGesture("ACT_RELOAD");
-					npc.m_flReloadDelay = GetGameTime(npc.index) + 2.2;
+					npc.m_flReloadDelay = GetGameTime(npc.index) + FT_ShotgunReload[FusionTier()];
 					npc.m_iAttacksTillReload = 0;
 					npc.PlayRangedReloadSound();
 				}
@@ -300,7 +305,7 @@ public void CombineSoldierShotgun_ClotThink(int iNPC)
 				float vecSpread = 0.1;
 				vecTarget[2] += 15.0;
 				
-				for (int i = 0; i < 3; i++)
+				for (int i = 0; i < FT_ShotgunPellets[FusionTier()]; i++)
 				{
 					float eyePitch[3];
 					GetEntPropVector(npc.index, Prop_Data, "m_angRotation", eyePitch);
@@ -327,7 +332,7 @@ public void CombineSoldierShotgun_ClotThink(int iNPC)
 					vecDir[2] = vecDirShooting[2] + x * vecSpread * vecRight[2] + y * vecSpread * vecUp[2]; 
 					NormalizeVector(vecDir, vecDir);
 					float WorldSpaceVec[3]; WorldSpaceCenter(npc.index, WorldSpaceVec);
-					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, 15.0, 100.0, DMG_BULLET, "bullet_tracer02_blue");
+					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, FT_ShotgunDmg[FusionTier()], 100.0, DMG_BULLET, "bullet_tracer02_blue");
 					
 				}
 				npc.PlayRangedSound();				

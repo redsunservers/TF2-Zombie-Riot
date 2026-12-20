@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_CollosBonus[DIFF_TIER_MAX] = {1000.0, 1100.0, 1100.0, 1100.0, 1100.0};
+static const float FT_CollosSpeed[DIFF_TIER_MAX] = {240.0, 240.0, 250.0, 250.0, 250.0};
+static const float FT_CollosKnockback[DIFF_TIER_MAX] = {750.0, 750.0, 750.0, 1500.0, 1500.0};
+static const float FT_CollosShockCD[DIFF_TIER_MAX] = {7.0, 7.0, 7.0, 4.0, 4.0};
+
 static const char g_DeathSounds[][] = {
 	"npc/combine_soldier/die1.wav",
 	"npc/combine_soldier/die2.wav",
@@ -170,7 +175,7 @@ methodmap CombineCollos < CClotBody
 		npc.m_iNpcStepVariation = STEPTYPE_COMBINE;
 
 		npc.m_iState = 0;
-		npc.m_flSpeed = 240.0;
+		npc.m_flSpeed = FT_CollosSpeed[FusionTier()];
 		npc.m_flNextRangedAttack = 0.0;
 		npc.m_flNextRangedSpecialAttack = 0.0;
 		npc.m_flAttackHappenswillhappen = false;
@@ -237,6 +242,7 @@ public void CombineCollos_ClotThink(int iNPC)
 	}
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.10;
+	FT_ReflectThink(npc.index, npc.m_fbRangedSpecialOn && FusionTier() >= DIFF_TIER_ULTIMATE);
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
@@ -290,7 +296,7 @@ public void CombineCollos_ClotThink(int iNPC)
 				if(npc.m_flRangedSpecialDelay < GetGameTime(npc.index))
 				{
 					npc.m_fbRangedSpecialOn = false;
-					npc.m_flNextRangedSpecialAttack = GetGameTime(npc.index) + 7.0;
+					npc.m_flNextRangedSpecialAttack = GetGameTime(npc.index) + FT_CollosShockCD[FusionTier()];
 					npc.PlayRangedAttackSecondarySound();
 		
 					float vecSpread = 0.1;
@@ -370,10 +376,10 @@ public void CombineCollos_ClotThink(int iNPC)
 										if(!ShouldNpcDealBonusDamage(target))
 											SDKHooks_TakeDamage(target, npc.index, npc.index, 100.0, DMG_CLUB, -1, _, vecHit);
 										else
-											SDKHooks_TakeDamage(target, npc.index, npc.index, 1000.0, DMG_CLUB, -1, _, vecHit);
+											SDKHooks_TakeDamage(target, npc.index, npc.index, FT_CollosBonus[FusionTier()], DMG_CLUB, -1, _, vecHit);
 									}
 									
-									Custom_Knockback(npc.index, target, 750.0);
+									Custom_Knockback(npc.index, target, FT_CollosKnockback[FusionTier()]);
 									
 									// Hit particle
 									
@@ -411,6 +417,7 @@ public void CombineCollos_ClotThink(int iNPC)
 
 public Action CombineCollos_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
+	FT_ReflectDamage(victim, attacker, inflictor, damagetype, 20.0, 40.0);
 	//Valid attackers only.
 	if(attacker <= 0)
 		return Plugin_Continue;
@@ -428,6 +435,7 @@ public Action CombineCollos_OnTakeDamage(int victim, int &attacker, int &inflict
 
 public void CombineCollos_NPCDeath(int entity)
 {
+	FT_ReflectStop(entity);
 	CombineCollos npc = view_as<CombineCollos>(entity);
 	if(!npc.m_bGib)
 	{

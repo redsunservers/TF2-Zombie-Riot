@@ -1,6 +1,10 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_OverlordRageCD[DIFF_TIER_MAX] = {20.0, 15.0, 15.0, 15.0, 15.0};
+static const float FT_OverlordMelee[DIFF_TIER_MAX] = {100.0, 100.0, 120.0, 120.0, 120.0};
+static const float FT_OverlordRageArmor[DIFF_TIER_MAX] = {0.25, 0.25, 0.25, 0.2, 0.2};
+
 
 static const char g_DeathSounds[][] = {
 	")npc/combine_soldier/die1.wav",
@@ -249,7 +253,7 @@ public void CombineOverlord_ClotThink(int iNPC)
 	if(!NpcStats_IsEnemySilenced(npc.index))
 	{
 		if(npc.m_flAngerDelay > GetGameTime(npc.index))
-			TrueArmor *= 0.25;
+			TrueArmor *= FT_OverlordRageArmor[FusionTier()];
 		
 		if(npc.m_fbRangedSpecialOn)
 			TrueArmor *= 0.15;
@@ -261,6 +265,7 @@ public void CombineOverlord_ClotThink(int iNPC)
 	}
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.10;
+	FT_ReflectThink(npc.index, npc.m_fbRangedSpecialOn && FusionTier() >= DIFF_TIER_ULTIMATE);
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
@@ -333,7 +338,7 @@ public void CombineOverlord_ClotThink(int iNPC)
 			
 			if(npc.m_flNextChargeSpecialAttack < GetGameTime(npc.index) && npc.m_flReloadDelay < GetGameTime(npc.index) && flDistanceToTarget < 160000)
 			{
-				npc.m_flNextChargeSpecialAttack = GetGameTime(npc.index) + 20.0;
+				npc.m_flNextChargeSpecialAttack = GetGameTime(npc.index) + FT_OverlordRageCD[FusionTier()];
 				npc.m_flReloadDelay = GetGameTime(npc.index) + 1.5;
 				npc.m_flRangedSpecialDelay += GetGameTime(npc.index) + 1.5;
 				npc.m_flAngerDelay = GetGameTime(npc.index) + 5.0;
@@ -444,11 +449,11 @@ public void CombineOverlord_ClotThink(int iNPC)
 								if(target > 0) 
 								{
 									if(!ShouldNpcDealBonusDamage(target))
-										SDKHooks_TakeDamage(target, npc.index, npc.index, 100.0, DMG_CLUB, -1, _, vecHit);
+										SDKHooks_TakeDamage(target, npc.index, npc.index, FT_OverlordMelee[FusionTier()], DMG_CLUB, -1, _, vecHit);
 									else
 										SDKHooks_TakeDamage(target, npc.index, npc.index, 400.0, DMG_CLUB, -1, _, vecHit);
 											
-									Custom_Knockback(npc.index, target, 450.0);
+									Custom_Knockback(npc.index, target, (FusionTier() >= DIFF_TIER_ULTIMATE && npc.m_flAngerDelay > GetGameTime(npc.index)) ? 500.0 : 450.0);
 								
 									// Hit particle
 									
@@ -500,6 +505,7 @@ public void CombineOverlord_ClotThink(int iNPC)
 
 public Action CombineOverlord_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
+	FT_ReflectDamage(victim, attacker, inflictor, damagetype, 20.0, 0.0);
 	//Valid attackers only.
 	if(attacker <= 0)
 		return Plugin_Continue;
@@ -518,6 +524,7 @@ public Action CombineOverlord_OnTakeDamage(int victim, int &attacker, int &infli
 
 public void CombineOverlord_NPCDeath(int entity)
 {
+	FT_ReflectStop(entity);
 	CombineOverlord npc = view_as<CombineOverlord>(entity);
 	if(!npc.m_bGib)
 	{
