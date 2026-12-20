@@ -1,6 +1,9 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_DdtMelee[DIFF_TIER_MAX] = {35.0, 40.0, 40.0, 45.0, 45.0};
+static const float FT_DdtBonus[DIFF_TIER_MAX] = {65.0, 70.0, 70.0, 75.0, 75.0};
+
 static const char g_DeathSounds[][] = {
 	"npc/combine_soldier/die1.wav",
 	"npc/combine_soldier/die2.wav",
@@ -231,6 +234,8 @@ public void CombineDDT_ClotThink(int iNPC)
 	}
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.1;
+	if(FusionTier() >= DIFF_TIER_ULTIMATE)
+		FT_DdtBoost(npc.index);
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
@@ -304,9 +309,9 @@ public void CombineDDT_ClotThink(int iNPC)
 								{
 									{
 										if(!ShouldNpcDealBonusDamage(target))
-											SDKHooks_TakeDamage(target, npc.index, npc.index, 35.0, DMG_CLUB, -1, _, vecHit);
+											SDKHooks_TakeDamage(target, npc.index, npc.index, FT_DdtMelee[FusionTier()], DMG_CLUB, -1, _, vecHit);
 										else
-											SDKHooks_TakeDamage(target, npc.index, npc.index, 65.0, DMG_CLUB, -1, _, vecHit);
+											SDKHooks_TakeDamage(target, npc.index, npc.index, FT_DdtBonus[FusionTier()], DMG_CLUB, -1, _, vecHit);
 									}
 									
 									// Hit particle

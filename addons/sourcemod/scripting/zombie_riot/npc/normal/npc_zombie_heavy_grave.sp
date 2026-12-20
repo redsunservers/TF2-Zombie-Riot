@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_HeavyGraveResist[DIFF_TIER_MAX] = {1.0, 0.8, 0.8, 0.8, 0.8};
+static const float FT_HeavyGraveSpeed[DIFF_TIER_MAX] = {230.0, 230.0, 240.0, 240.0, 240.0};
+static const float FT_HeavyGraveResistLow[DIFF_TIER_MAX] = {1.0, 0.8, 0.8, 0.6, 0.6};
+static const float FT_HeavyGraveArmour[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.0, 0.25};
+
 static const char g_DeathSounds[][] = {
 	"vo/heavy_paincrticialdeath01.mp3",
 	"vo/heavy_paincrticialdeath02.mp3",
@@ -159,7 +164,9 @@ methodmap Heavy < CClotBody
 		func_NPCThink[npc.index] = Heavy_ClotThink;			
 		
 
-		npc.m_flSpeed = 230.0;
+		npc.m_flSpeed = FT_HeavyGraveSpeed[FusionTier()];
+		npc.m_flMeleeArmor = FT_HeavyGraveResist[FusionTier()];
+		npc.m_flRangedArmor = FT_HeavyGraveResist[FusionTier()];
 		//IDLE
 		npc.m_iState = 0;
 		
@@ -206,6 +213,14 @@ public void Heavy_ClotThink(int iNPC)
 	}
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.1;
+	if(FusionTier() >= DIFF_TIER_SAVAGE)
+	{
+		float resist = (GetEntProp(npc.index, Prop_Data, "m_iHealth") * 2 < ReturnEntityMaxHealth(npc.index)) ? FT_HeavyGraveResistLow[FusionTier()] : FT_HeavyGraveResist[FusionTier()];
+		npc.m_flMeleeArmor = resist;
+		npc.m_flRangedArmor = resist;
+	}
+	if(FT_HeavyGraveArmour[FusionTier()] > 0.0)
+		GrantEntityArmor(npc.index, true, FT_HeavyGraveArmour[FusionTier()], 0.01, 0);
 
 	
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))

@@ -102,6 +102,7 @@ enum struct Vote
 	char Unlock2[64];
 	char VoteList[64];
 	bool Locked;
+	int Tier;
 }
 
 
@@ -116,6 +117,15 @@ enum
 
 static ArrayList Voting;
 static ArrayList VotingMods;
+static ArrayList SpecialModsVote;
+static int DifficultyTier;
+static bool TierOffered[DIFF_TIER_MAX];
+static float TierLevel[DIFF_TIER_MAX];
+static StringMap TierSwaps[DIFF_TIER_MAX];
+static KeyValues TierWaves[DIFF_TIER_MAX];
+static float TierHealth[DIFF_TIER_MAX];
+static char TierSet[32];
+static const float TierDefaultLevel[DIFF_TIER_MAX] = {0.0, 0.5, 1.0, 2.0, 3.0};
 static bool CanReVote;
 static ArrayList MiniBosses;
 static float Cooldown;
@@ -727,7 +737,7 @@ bool Waves_CallVote(int client, int force = 0)
 				VotingMods.GetArray(i, vote);
 				vote.Name[0] = CharToUpper(vote.Name[0]);
 				
-				if(levels)
+				if(levels && vote.Tier != DIFF_TIER_SPECIAL)
 				{
 					float multi = float(vote.Level) / 1000.0;
 					
@@ -906,6 +916,9 @@ void Waves_MapEnd()
 	CurrentGame = -1;
 	delete Voting;
 	delete VotingMods;
+	delete SpecialModsVote;
+	DifficultyTier = DIFF_TIER_STANDARD;
+	Waves_ClearDifficultyTiers();
 	Zero(VotedFor);
 	strcopy(WhatDifficultySetting_Internal, sizeof(WhatDifficultySetting_Internal), NULL_STRING);
 	Waves_SetDifficultyName(NULL_STRING);
@@ -1040,8 +1053,10 @@ void Waves_SetupVote(KeyValues map, bool modifierOnly = false)
 	{
 		Cooldown = 0.0;
 		delete Voting;
+		DifficultyTier = DIFF_TIER_STANDARD;
 	}
 	delete VotingMods;
+	delete SpecialModsVote;
 	
 	KeyValues kv = zr_ignoremapconfig.BoolValue ? null : map;
 	if(kv)
@@ -1518,6 +1533,12 @@ void Waves_CacheWaves(KeyValues kv, bool npcs)
 	kv.GotoFirstSubKey();
 	do
 	{
+		if(npcs && kv.GetSectionName(music.Path, sizeof(music.Path)) && StrEqual(music.Path, "difficulty_tiers", false))
+		{
+			Waves_CacheDifficultyTiers(kv);
+			continue;
+		}
+
 		music.SetupKv("music_1", kv);
 		music.SetupKv("music_1", kv);
 		music.SetupKv("music_2", kv);
@@ -1588,7 +1609,7 @@ void Waves_SetupWaves(KeyValues kv, bool start, int ArrayDo = Rounds_Default)
 	
 	Rounds[ArrayDo] = new ArrayList(sizeof(Round));
 	
-	char buffer[128], plugin[64];
+	char buffer[128];
 	bool autoNPCCash = false;
 	bool defaultCash = false;
 	CurrentRound[ArrayDo] = 0;
@@ -1603,6 +1624,7 @@ void Waves_SetupWaves(KeyValues kv, bool start, int ArrayDo = Rounds_Default)
 		i_WaveHasFreeplay = kv.GetNum("do_freeplay", 0);
 		kv.GetString("complete_item", buffer, sizeof(buffer));
 		WaveGiftItem = buffer[0] ? Items_NameToId(buffer) : -1;
+		Waves_ReadDifficultyTiers(kv);
 		autoNPCCash = view_as<bool>(kv.GetNum("auto_raid_cash"));
 		defaultCash = view_as<bool>(kv.GetNum("auto_wave_cash"));
 		FakeMaxWaves = kv.GetNum("fakemaxwaves");
@@ -1690,12 +1712,11 @@ void Waves_SetupWaves(KeyValues kv, bool start, int ArrayDo = Rounds_Default)
 	}
 	int waves;
 	
-	Enemy enemy;
 	Wave wave;
 	kv.GotoFirstSubKey();
 	do
 	{
-		if(kv.GetSectionName(buffer, sizeof(buffer)) && StrContains(buffer, "music_") != -1)
+		if(kv.GetSectionName(buffer, sizeof(buffer)) && (StrContains(buffer, "music_") != -1 || StrEqual(buffer, "difficulty_tiers", false)))
 		{
 			continue;
 		}
@@ -1747,90 +1768,8 @@ void Waves_SetupWaves(KeyValues kv, bool start, int ArrayDo = Rounds_Default)
 			round.FogBlend = kv.GetNum("fogblend");
 		}
 
-		int nonBosses;
-
 		round.Waves = new ArrayList(sizeof(Wave));
-		if(kv.GotoFirstSubKey())
-		{
-			do
-			{
-				if(kv.GetSectionName(buffer, sizeof(buffer)) && StrContains(buffer, "music") != 0)
-				{
-					kv.GetString("plugin", plugin, sizeof(plugin));
-					if(plugin[0])
-					{
-						enemy.Index = NPC_GetByPlugin(plugin);
-						if(enemy.Index == -1)
-						{
-							LogError("[Config] Unknown NPC '%s' in waves", plugin);
-							continue;
-						}
-
-						wave.Delay = StringToFloat(buffer);
-						wave.Count = kv.GetNum("count", 1);
-
-						kv.GetString("relayname", wave.RelayName, sizeof(wave.RelayName));
-						kv.GetString("relayfire", wave.RelayFire, sizeof(wave.RelayFire));
-						
-						enemy.Health = kv.GetNum("health");
-						enemy.Is_Boss = kv.GetNum("is_boss");
-						enemy.ForceScaling = kv.GetNum("force_scaling"); //0 is nothing, 1 means it forces normal scaling for ammount
-						//good for boss rushes
-						enemy.WaitingTimeGive = kv.GetFloat("waiting_time_give", 0.0);
-						enemy.Does_Not_Scale = kv.GetNum("does_not_scale");
-						enemy.ignore_max_cap = kv.GetNum("ignore_max_cap");
-						if(wave.Count <= 0)
-						{
-							enemy.Does_Not_Scale = true;
-						}
-						enemy.Is_Outlined = kv.GetNum("is_outlined");
-						enemy.Is_Health_Scaled = kv.GetNum("is_health_scaling");
-						enemy.Is_Immune_To_Nuke = kv.GetNum("is_immune_to_nuke");
-						enemy.Is_Static = view_as<bool>(kv.GetNum("is_static"));
-						enemy.Team = kv.GetNum("team_npc", 3);
-						enemy.Credits = kv.GetFloat("cash");
-						enemy.ExtraMeleeRes = kv.GetFloat("extra_melee_res", 1.0);
-						enemy.ExtraRangedRes = kv.GetFloat("extra_ranged_res", 1.0);
-						enemy.ExtraSpeed = kv.GetFloat("extra_speed", 1.0);
-						enemy.ExtraDamage = kv.GetFloat("extra_damage", 1.0);
-						enemy.ExtraSize = kv.GetFloat("extra_size", 1.0);
-						enemy.ExtraThinkSpeed = kv.GetFloat("extra_thinkspeed", 1.0);
-						wave.DangerLevel = kv.GetNum("danger_level");
-						int PrioLevel = 0;
-						enemy.Priority = 0;
-						if(kv.GetNum("is_boss") > 0)
-						{
-							//if its a boss, it should always have priority no matter what
-							enemy.Priority = 1;
-						}
-						PrioLevel = kv.GetNum("priority", -1);
-						if(PrioLevel >= 0)
-						{
-							//incase you want to override priorities
-							enemy.Priority = PrioLevel;
-						}
-						
-						kv.GetString("data", enemy.Data, sizeof(enemy.Data));
-						kv.GetString("spawn", enemy.Spawn, sizeof(enemy.Spawn));
-						kv.GetString("custom_name", enemy.CustomName, sizeof(enemy.CustomName));
-						if(!enemy.Credits)
-							nonBosses++;
-						
-						if(enemy.Team == 4 && Rogue_GetChaosLevel() > 3)
-						{
-							enemy.Team = TFTeam_Red;
-							enemy.Health /= 10;
-							enemy.ExtraDamage *= 5.0;
-						}
-						
-						wave.EnemyData = enemy;
-						round.Waves.PushArray(wave);
-					}
-				}
-			} while(kv.GotoNextKey());
-			
-			kv.GoBack();
-		}
+		int nonBosses = Waves_ReadWaveEntries(kv, round.Waves);
 
 		if(autoNPCCash && nonBosses)
 		{
@@ -2231,6 +2170,11 @@ public Action Waves_EndVote(Handle timer, int WhatWasMyCancel)
 				Waves_StartVoteList(vote.VoteList);
 				return Plugin_Continue;
 			}
+			if(!normal && vote.Tier == DIFF_TIER_SPECIAL && SpecialModsVote)
+			{
+				Waves_StartSpecialModVote();
+				return Plugin_Continue;
+			}
 			
 			if(VotingMods == list)
 			{
@@ -2284,6 +2228,8 @@ public Action Waves_EndVote(Handle timer, int WhatWasMyCancel)
 
 				if(VotingMods)
 				{
+					Waves_SetupTierVote();
+
 					float duration = CanReVote ? 30.0 : 60.0;
 					
 					Zero(VotedFor);
@@ -2314,6 +2260,8 @@ public Action Waves_EndVote(Handle timer, int WhatWasMyCancel)
 				EmitSoundToAll("ui/chime_rd_2base_pos.wav", _, SNDCHAN_STATIC, SNDLEVEL_NONE, _, 1.0, 120);
 				
 				strcopy(WhatModifierSetting, sizeof(WhatModifierSetting), vote.Name);
+				if(vote.Tier > DIFF_TIER_STANDARD)
+					Waves_SetDifficultyTier(vote.Tier);
 				
 				if(highest > 0)
 				{
@@ -3700,6 +3648,454 @@ float GetWaveSetupCooldown()
 int Waves_GetLevel()
 {
 	return WaveLevel;
+}
+
+int Waves_GetDifficultyTier()
+{
+	return DifficultyTier;
+}
+
+bool Waves_InTierSet(const char[] set)
+{
+	return TierSet[0] != 0 && StrEqual(TierSet, set, false);
+}
+
+int Waves_GetTierOf(const char[] set)
+{
+	return Waves_InTierSet(set) ? DifficultyTier : DIFF_TIER_STANDARD;
+}
+
+void Waves_TierHealthBuff(int entity)
+{
+	if(DifficultyTier <= DIFF_TIER_STANDARD || DifficultyTier >= DIFF_TIER_MAX)
+		return;
+
+	float multi = TierHealth[DifficultyTier];
+	if(multi <= 0.0 || multi == 1.0 || GetTeam(entity) == TFTeam_Red)
+		return;
+
+	SetEntProp(entity, Prop_Data, "m_iHealth", RoundToCeil(float(GetEntProp(entity, Prop_Data, "m_iHealth")) * multi));
+	SetEntProp(entity, Prop_Data, "m_iMaxHealth", RoundToCeil(float(ReturnEntityMaxHealth(entity)) * multi));
+}
+
+int Waves_DifficultyTierByName(const char[] name)
+{
+	for(int i; i < DIFF_TIER_MAX; i++)
+	{
+		if(StrEqual(name, DifficultyTierName[i], false))
+			return i;
+	}
+
+	return -1;
+}
+
+static void Waves_ClearDifficultyTiers()
+{
+	for(int i; i < DIFF_TIER_MAX; i++)
+	{
+		TierOffered[i] = false;
+		TierLevel[i] = TierDefaultLevel[i];
+		TierHealth[i] = 1.0;
+		delete TierSwaps[i];
+		delete TierWaves[i];
+	}
+	TierSet[0] = 0;
+}
+
+static void Waves_ReadDifficultyTiers(KeyValues kv)
+{
+	Waves_ClearDifficultyTiers();
+	if(!kv.JumpToKey("difficulty_tiers"))
+		return;
+
+	kv.GetString("set", TierSet, sizeof(TierSet));
+
+	if(kv.GotoFirstSubKey())
+	{
+		char tierName[32], plugin[64], swap[64];
+		do
+		{
+			kv.GetSectionName(tierName, sizeof(tierName));
+			int tier = Waves_DifficultyTierByName(tierName);
+			if(tier <= DIFF_TIER_STANDARD)
+			{
+				LogError("[Config] Unknown difficulty tier '%s' in difficulty_tiers", tierName);
+				continue;
+			}
+
+			TierOffered[tier] = true;
+			TierLevel[tier] = kv.GetFloat("level", TierDefaultLevel[tier]);
+			TierHealth[tier] = kv.GetFloat("health", 1.0);
+			if(kv.JumpToKey("waves"))
+			{
+				TierWaves[tier] = new KeyValues("waves");
+				TierWaves[tier].Import(kv);
+				kv.GoBack();
+			}
+			if(kv.GotoFirstSubKey(false))
+			{
+				do
+				{
+					kv.GetSectionName(plugin, sizeof(plugin));
+					if(StrEqual(plugin, "level", false) || StrEqual(plugin, "health", false) || StrEqual(plugin, "waves", false))
+						continue;
+
+					kv.GetString(NULL_STRING, swap, sizeof(swap));
+					if(NPC_GetByPlugin(swap) == -1)
+					{
+						LogError("[Config] Unknown NPC '%s' in difficulty_tiers", swap);
+						continue;
+					}
+
+					if(!TierSwaps[tier])
+						TierSwaps[tier] = new StringMap();
+
+					TierSwaps[tier].SetString(plugin, swap);
+				}
+				while(kv.GotoNextKey(false));
+
+				kv.GoBack();
+			}
+		}
+		while(kv.GotoNextKey());
+
+		kv.GoBack();
+	}
+
+	kv.GoBack();
+}
+
+static void Waves_CacheDifficultyTiers(KeyValues kv)
+{
+	if(kv.GotoFirstSubKey())
+	{
+		char plugin[64];
+		do
+		{
+			if(kv.GotoFirstSubKey(false))
+			{
+				do
+				{
+					kv.GetSectionName(plugin, sizeof(plugin));
+					if(StrEqual(plugin, "waves", false))
+					{
+						Waves_CacheTierWaves(kv);
+						continue;
+					}
+
+					if(StrEqual(plugin, "level", false) || StrEqual(plugin, "health", false))
+						continue;
+
+					kv.GetString(NULL_STRING, plugin, sizeof(plugin));
+					if(plugin[0])
+						NPC_GetByPlugin(plugin);
+				}
+				while(kv.GotoNextKey(false));
+
+				kv.GoBack();
+			}
+		}
+		while(kv.GotoNextKey());
+
+		kv.GoBack();
+	}
+}
+
+static void Waves_SetupTierVote()
+{
+	delete SpecialModsVote;
+	if(!VotingMods || !VotingMods.Length)
+		return;
+
+	int offered;
+	for(int i = DIFF_TIER_HARD; i < DIFF_TIER_MAX; i++)
+	{
+		if(TierOffered[i])
+			offered++;
+	}
+
+	if(!offered)
+		return;
+
+	SpecialModsVote = VotingMods;
+	VotingMods = new ArrayList(sizeof(Vote));
+
+	Vote vote;
+	SpecialModsVote.GetArray(0, vote);
+	vote.Tier = DIFF_TIER_STANDARD;
+	VotingMods.PushArray(vote);
+
+	char buffer[64];
+	for(int i = DIFF_TIER_HARD; i < DIFF_TIER_MAX; i++)
+	{
+		if(!TierOffered[i])
+			continue;
+
+		strcopy(vote.Name, sizeof(vote.Name), DifficultyTierName[i]);
+		FormatEx(buffer, sizeof(buffer), "%s Desc", DifficultyTierName[i]);
+		if(TranslationPhraseExists(buffer))
+		{
+			strcopy(vote.Desc, sizeof(vote.Desc), buffer);
+		}
+		else
+		{
+			vote.Desc[0] = 0;
+		}
+
+		vote.Config[0] = 0;
+		vote.VoteList[0] = 0;
+		vote.Level = RoundFloat(TierLevel[i] * 1000.0);
+		vote.Tier = i;
+		VotingMods.PushArray(vote);
+	}
+
+	if(SpecialModsVote.Length > 1)
+	{
+		strcopy(vote.Name, sizeof(vote.Name), "Special modifier");
+		if(TranslationPhraseExists("Special modifier Desc"))
+		{
+			strcopy(vote.Desc, sizeof(vote.Desc), "Special modifier Desc");
+		}
+		else
+		{
+			vote.Desc[0] = 0;
+		}
+
+		vote.Config[0] = 0;
+		vote.VoteList[0] = 0;
+		vote.Level = 0;
+		vote.Tier = DIFF_TIER_SPECIAL;
+		VotingMods.PushArray(vote);
+	}
+	else
+	{
+		delete SpecialModsVote;
+	}
+}
+
+static void Waves_StartSpecialModVote()
+{
+	delete VotingMods;
+	VotingMods = SpecialModsVote;
+	SpecialModsVote = null;
+
+	Zero(VotedFor);
+	CanReVote = false;
+	VoteEndTime = GetGameTime() + 30.0;
+	MostRecentVoteCancel++;
+	CreateTimer(30.0, Waves_EndVote, MostRecentVoteCancel, TIMER_FLAG_NO_MAPCHANGE);
+	Waves_SetReadyStatus(2);
+
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client) && GetClientTeam(client) == 2)
+			Waves_CallVote(client);
+	}
+}
+
+static void Waves_SetDifficultyTier(int tier)
+{
+	DifficultyTier = tier;
+	if(!Rounds[Rounds_Default])
+		return;
+
+	Waves_ApplyTierWaves(tier);
+	if(!TierSwaps[tier])
+		return;
+
+	Round round;
+	Wave wave;
+	Enemy enemy;
+	char plugin[64], swap[64];
+	int rounds = Rounds[Rounds_Default].Length;
+	for(int r; r < rounds; r++)
+	{
+		Rounds[Rounds_Default].GetArray(r, round);
+		if(!round.Waves)
+			continue;
+
+		int waves = round.Waves.Length;
+		for(int w; w < waves; w++)
+		{
+			round.Waves.GetArray(w, wave);
+			enemy = wave.EnemyData;
+			NPC_GetPluginById(enemy.Index, plugin, sizeof(plugin));
+			if(!TierSwaps[tier].GetString(plugin, swap, sizeof(swap)))
+				continue;
+
+			int index = NPC_GetByPlugin(swap, _, enemy.Data);
+			if(index == -1)
+				continue;
+
+			enemy.Index = index;
+			wave.EnemyData = enemy;
+			round.Waves.SetArray(w, wave);
+		}
+	}
+}
+
+static int Waves_ReadWaveEntries(KeyValues kv, ArrayList list)
+{
+	char buffer[128], plugin[64];
+	Enemy enemy;
+	Wave wave;
+	int nonBosses;
+
+	if(kv.GotoFirstSubKey())
+	{
+		do
+		{
+			if(kv.GetSectionName(buffer, sizeof(buffer)) && StrContains(buffer, "music") != 0)
+			{
+				kv.GetString("plugin", plugin, sizeof(plugin));
+				if(plugin[0])
+				{
+					enemy.Index = NPC_GetByPlugin(plugin);
+					if(enemy.Index == -1)
+					{
+						LogError("[Config] Unknown NPC '%s' in waves", plugin);
+						continue;
+					}
+
+					wave.Delay = StringToFloat(buffer);
+					wave.Count = kv.GetNum("count", 1);
+
+					kv.GetString("relayname", wave.RelayName, sizeof(wave.RelayName));
+					kv.GetString("relayfire", wave.RelayFire, sizeof(wave.RelayFire));
+					
+					enemy.Health = kv.GetNum("health");
+					enemy.Is_Boss = kv.GetNum("is_boss");
+					enemy.ForceScaling = kv.GetNum("force_scaling"); //0 is nothing, 1 means it forces normal scaling for ammount
+					//good for boss rushes
+					enemy.WaitingTimeGive = kv.GetFloat("waiting_time_give", 0.0);
+					enemy.Does_Not_Scale = kv.GetNum("does_not_scale");
+					enemy.ignore_max_cap = kv.GetNum("ignore_max_cap");
+					if(wave.Count <= 0)
+					{
+						enemy.Does_Not_Scale = true;
+					}
+					enemy.Is_Outlined = kv.GetNum("is_outlined");
+					enemy.Is_Health_Scaled = kv.GetNum("is_health_scaling");
+					enemy.Is_Immune_To_Nuke = kv.GetNum("is_immune_to_nuke");
+					enemy.Is_Static = view_as<bool>(kv.GetNum("is_static"));
+					enemy.Team = kv.GetNum("team_npc", 3);
+					enemy.Credits = kv.GetFloat("cash");
+					enemy.ExtraMeleeRes = kv.GetFloat("extra_melee_res", 1.0);
+					enemy.ExtraRangedRes = kv.GetFloat("extra_ranged_res", 1.0);
+					enemy.ExtraSpeed = kv.GetFloat("extra_speed", 1.0);
+					enemy.ExtraDamage = kv.GetFloat("extra_damage", 1.0);
+					enemy.ExtraSize = kv.GetFloat("extra_size", 1.0);
+					enemy.ExtraThinkSpeed = kv.GetFloat("extra_thinkspeed", 1.0);
+					wave.DangerLevel = kv.GetNum("danger_level");
+					int PrioLevel = 0;
+					enemy.Priority = 0;
+					if(kv.GetNum("is_boss") > 0)
+					{
+						//if its a boss, it should always have priority no matter what
+						enemy.Priority = 1;
+					}
+					PrioLevel = kv.GetNum("priority", -1);
+					if(PrioLevel >= 0)
+					{
+						//incase you want to override priorities
+						enemy.Priority = PrioLevel;
+					}
+					
+					kv.GetString("data", enemy.Data, sizeof(enemy.Data));
+					kv.GetString("spawn", enemy.Spawn, sizeof(enemy.Spawn));
+					kv.GetString("custom_name", enemy.CustomName, sizeof(enemy.CustomName));
+					if(!enemy.Credits)
+						nonBosses++;
+					
+					if(enemy.Team == 4 && Rogue_GetChaosLevel() > 3)
+					{
+						enemy.Team = TFTeam_Red;
+						enemy.Health /= 10;
+						enemy.ExtraDamage *= 5.0;
+					}
+					
+					wave.EnemyData = enemy;
+					list.PushArray(wave);
+				}
+			}
+		} while(kv.GotoNextKey());
+		
+		kv.GoBack();
+	}
+
+	return nonBosses;
+}
+
+static void Waves_ApplyTierWaves(int tier)
+{
+	Round round;
+	Wave wave;
+	char buffer[16];
+	int rounds = Rounds[Rounds_Default].Length;
+	for(int r; r < rounds; r++)
+	{
+		IntToString(r + 1, buffer, sizeof(buffer));
+		for(int t = tier; t > DIFF_TIER_STANDARD; t--)
+		{
+			if(!TierWaves[t] || !TierWaves[t].JumpToKey(buffer))
+				continue;
+
+			Rounds[Rounds_Default].GetArray(r, round);
+			ArrayList list = new ArrayList(sizeof(Wave));
+			int nonBosses = Waves_ReadWaveEntries(TierWaves[t], list);
+			TierWaves[t].GoBack();
+
+			if(round.CashShould && nonBosses)
+			{
+				float fcash = float(round.CashShould) / float(nonBosses);
+				int length = list.Length;
+				for(int i; i < length; i++)
+				{
+					list.GetArray(i, wave);
+					if(wave.EnemyData.Credits)
+						continue;
+
+					float count = float(wave.Count);
+					if(count < 1.0)
+						count = 1.0;
+
+					wave.EnemyData.Credits = fcash / count;
+					list.SetArray(i, wave);
+				}
+			}
+
+			delete round.Waves;
+			round.Waves = list;
+			Rounds[Rounds_Default].SetArray(r, round);
+			break;
+		}
+	}
+}
+
+static void Waves_CacheTierWaves(KeyValues kv)
+{
+	char plugin[64];
+	if(!kv.GotoFirstSubKey())
+		return;
+
+	do
+	{
+		if(kv.GotoFirstSubKey())
+		{
+			do
+			{
+				kv.GetString("plugin", plugin, sizeof(plugin));
+				if(plugin[0])
+					NPC_GetByPlugin(plugin);
+			}
+			while(kv.GotoNextKey());
+
+			kv.GoBack();
+		}
+	}
+	while(kv.GotoNextKey());
+
+	kv.GoBack();
 }
 
 void Waves_SetSkyName(const char[] skyname = "", int client = 0)

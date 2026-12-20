@@ -1,6 +1,9 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_SpyBossDeadRinger[DIFF_TIER_MAX] = {13.0, 10.0, 8.0, 8.0, 8.0};
+static const float FT_SpyBossRocketKnock[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.0, 500.0};
+
 static const char g_DeathSounds[][] = {
 	"vo/spy_paincrticialdeath01.mp3",
 	"vo/spy_paincrticialdeath02.mp3",
@@ -418,7 +421,8 @@ public void SpyMainBoss_ClotThink(int iNPC)
 		if(npc.m_flDead_Ringer_Invis_bool) //no attack or anything.
 		{
 			npc.m_flSpeed = 300.0; //Abit slower
-			return;
+			if(FusionTier() < DIFF_TIER_SAVAGE)
+				return;
 		}
 		if(npc.m_flNextRangedAttack < GetGameTime(npc.index) && flDistanceToTarget > 40000 && flDistanceToTarget < 90000 && npc.m_flReloadDelay < GetGameTime(npc.index) && !npc.Anger)
 		{
@@ -501,7 +505,7 @@ public void SpyMainBoss_ClotThink(int iNPC)
 				npc.PlayRangedReloadSound();
 			}
 			
-			npc.FireRocket(vPredictedPos, 75.0, 900.0);
+			FT_RocketKnockback(npc.FireRocket(vPredictedPos, 75.0, 900.0), FT_SpyBossRocketKnock[FusionTier()]);
 			npc.PlayRangedSound();
 		}
 		if(flDistanceToTarget < 90000 && npc.m_flReloadDelay < GetGameTime(npc.index) || flDistanceToTarget > 90000 && npc.m_flReloadDelay < GetGameTime(npc.index) )
@@ -622,7 +626,7 @@ public Action SpyMainBoss_OnTakeDamage(int victim, int &attacker, int &inflictor
 		SetEntityRenderColor(npc.m_iWearable2, 255, 255, 255, 1);
 		
 		npc.m_flDead_Ringer_Invis = GetGameTime(npc.index) + 2.0;
-		npc.m_flDead_Ringer = GetGameTime(npc.index) + 13.0;
+		npc.m_flDead_Ringer = GetGameTime(npc.index) + FT_SpyBossDeadRinger[FusionTier()];
 		npc.m_flDead_Ringer_Invis_bool = true;
 		b_IsEntityNeverTranmitted[npc.index] = true;
 		GiveNpcOutLineLastOrBoss(npc.index, false);

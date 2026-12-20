@@ -1,6 +1,9 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_SpyGraveSpeed[DIFF_TIER_MAX] = {350.0, 360.0, 360.0, 360.0, 360.0};
+static const float FT_SpyGraveStab[DIFF_TIER_MAX] = {1.0, 1.0, 2.0, 3.0, 3.0};
+
 static const char g_DeathSounds[][] = {
 	"vo/spy_paincrticialdeath01.mp3",
 	"vo/spy_paincrticialdeath02.mp3",
@@ -151,7 +154,7 @@ methodmap Spy < CClotBody
 		func_NPCOnTakeDamage[npc.index] = Spy_OnTakeDamage;
 		func_NPCThink[npc.index] = Spy_ClotThink;		
 
-		npc.m_flSpeed = 350.0;
+		npc.m_flSpeed = FT_SpyGraveSpeed[FusionTier()];
 		
 		int skin = 23;
 		SetEntProp(npc.index, Prop_Send, "m_nSkin", skin);
@@ -275,7 +278,9 @@ public void Spy_ClotThink(int iNPC)
 							if(target > 0) 
 							{
 								
-								SDKHooks_TakeDamage(target, npc.index, npc.index, 65.0, DMG_CLUB, -1, _, vecHit);
+								SDKHooks_TakeDamage(target, npc.index, npc.index, 65.0 * FT_StabMulti(npc.index, target, FT_SpyGraveStab[FusionTier()]), DMG_CLUB, -1, _, vecHit);
+								if(FusionTier() >= DIFF_TIER_ULTIMATE && FT_IsBehind(npc.index, target))
+									TF2_StunPlayer(target, 5.0, 0.2, TF_STUNFLAG_SLOWDOWN);
 								
 								
 								

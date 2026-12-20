@@ -6063,4 +6063,16 @@
 		"en"		"-Increase damage and mana cost.\n-Increase initiate speed."
 		"ko"		"-피해량 및 마나 소모량 증가\n-전개 속도 증가"
 	}
+	"The Team Leader Desc"
+	{
+		"en"	"-Pressing m1 while holding this weapon opens a menu containing 12 possible markers that can be placed in the environment\n-Pressing m3 while holding this weapon will ping whatever you are looking at"
+	}
+	"The Team Leader Desc 2"
+	{
+		"en"	"-Pressing m2 while holding this weapon will give the teammate in your crosshairs an outline (only 3 players can be outlined at once, clicking M2 on the same player again will remove the outline)"
+	}
+	"The Team Leader Desc 3"
+	{
+		"en"	"-Holding crouch while pressing m2 will allow you to select which roles can see the outlines\n-This weapon cannot do damage and has no combat capabilities"
+	}
 }

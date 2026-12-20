@@ -3405,6 +3405,24 @@ public Action RevertDamageDealtAgain(Handle final, any pack)
 #if defined ZR
 float ArmorPlayerReduction(int victim)
 {
+	float reduction = 1.0 - ArmorPlayerReductionLevel(victim);
+	switch(Waves_GetDifficultyTier())
+	{
+		case DIFF_TIER_SAVAGE:
+		{
+			if(reduction > 0.15)
+				reduction = 0.15;
+		}
+		case DIFF_TIER_ULTIMATE:
+		{
+			reduction = 0.0;
+		}
+	}
+	return 1.0 - reduction;
+}
+
+float ArmorPlayerReductionLevel(int victim)
+{
 	switch(Armor_Level[victim])
 	{
 		case 50:
@@ -4074,8 +4092,9 @@ void LastMannDiag_LethalHit(int victim, float damage, int health)
 	if(!others[0])
 		strcopy(others, sizeof(others), " none");
 
-	LogMessage("[LMS-DIAG] lethal hit on %N (%d): damage %.0f, health %d, down %d, downs %d, save cooldown %.1f, specter %d | before %d, lastman %d, alone %d, applied %d | round state %d, setup %d, modifier %d, raid %d | other living players:%s",
+	LogMessage("[LMS-DIAG] lethal hit on %N (%d): damage %.0f, health %d, down %d, downs %d, save cooldown %.1f, specter %d, late ok %d, in wave %d, called %d, teuton %d | before %d, lastman %d, alone %d, applied %d | round state %d, setup %d, modifier %d, raid %d | other living players:%s",
 		victim, victim, damage, health, dieingstate[victim], i_AmountDowned[victim], f_OneShotProtectionTimer[victim] - GetGameTime(), SpecterCheckIfAutoRevive(victim),
+		b_AntiLateSpawn_Allow[victim], WasHereSinceStartOfWave(victim), HasSpecificBuff(victim, "Call of the Heartbroken"), TeutonType[victim],
 		LastMann_BeforeLastman, LastMann, b_IsAloneOnServer, applied_lastmann_buffs_once,
 		GameRules_GetRoundState(), Waves_InSetup(), ZR_Get_Modifier(), EntRefToEntIndex(RaidBossActive) != -1, others);
 }

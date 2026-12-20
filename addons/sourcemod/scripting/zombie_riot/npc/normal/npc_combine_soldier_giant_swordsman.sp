@@ -1,6 +1,12 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_GiantSwordSpeed[DIFF_TIER_MAX] = {120.0, 140.0, 160.0, 160.0, 160.0};
+static const float FT_GiantSwordShockStart[DIFF_TIER_MAX] = {22500.0, 40000.0, 62500.0, 62500.0, 62500.0};
+static const float FT_GiantSwordShockReach[DIFF_TIER_MAX] = {150.0, 200.0, 250.0, 250.0, 250.0};
+static const float FT_GiantSwordKnockback[DIFF_TIER_MAX] = {750.0, 750.0, 750.0, 1500.0, 1500.0};
+static const float FT_GiantSwordShockCD[DIFF_TIER_MAX] = {8.0, 8.0, 8.0, 5.0, 5.0};
+
 static const char g_DeathSounds[][] = {
 	"npc/combine_soldier/die1.wav",
 	"npc/combine_soldier/die2.wav",
@@ -180,7 +186,7 @@ methodmap CombineGaint < CClotBody
 		
 
 		npc.m_iState = 0;
-		npc.m_flSpeed = 120.0;
+		npc.m_flSpeed = FT_GiantSwordSpeed[FusionTier()];
 		npc.m_flNextRangedAttack = 0.0;
 		npc.m_flNextRangedSpecialAttack = 0.0;
 		npc.m_flAttackHappenswillhappen = false;
@@ -238,6 +244,7 @@ public void CombineGaint_ClotThink(int iNPC)
 	}
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.1;
+	FT_ReflectThink(npc.index, npc.m_fbRangedSpecialOn && FusionTier() >= DIFF_TIER_ULTIMATE);
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
@@ -278,7 +285,7 @@ public void CombineGaint_ClotThink(int iNPC)
 				npc.SetGoalEntity(PrimaryThreatIndex);
 			}
 			
-			if(npc.m_flNextRangedSpecialAttack < GetGameTime(npc.index) && flDistanceToTarget < 22500 || npc.m_fbRangedSpecialOn)
+			if(npc.m_flNextRangedSpecialAttack < GetGameTime(npc.index) && flDistanceToTarget < FT_GiantSwordShockStart[FusionTier()] || npc.m_fbRangedSpecialOn)
 			{
 				npc.FaceTowards(vecTarget, 20000.0);
 				if(!npc.m_fbRangedSpecialOn)
@@ -293,7 +300,7 @@ public void CombineGaint_ClotThink(int iNPC)
 				if(npc.m_flRangedSpecialDelay < GetGameTime(npc.index))
 				{
 					npc.m_fbRangedSpecialOn = false;
-					npc.m_flNextRangedSpecialAttack = GetGameTime(npc.index) + 8.0;
+					npc.m_flNextRangedSpecialAttack = GetGameTime(npc.index) + FT_GiantSwordShockCD[FusionTier()];
 					npc.PlayRangedAttackSecondarySound();
 		
 					float vecSpread = 0.1;
@@ -330,7 +337,7 @@ public void CombineGaint_ClotThink(int iNPC)
 					float WorldSpaceVec[3]; WorldSpaceCenter(npc.index, WorldSpaceVec);
 					npc.DispatchParticleEffect(npc.index, "mvm_soldier_shockwave", NULL_VECTOR, NULL_VECTOR, NULL_VECTOR, npc.FindAttachment("anim_attachment_LH"), PATTACH_POINT_FOLLOW, true);
 					
-					FireBullet(npc.index, npc.index, WorldSpaceVec, vecDir, 80.0, 150.0, DMG_CLUB, "bullet_tracer02_blue");
+					FireBullet(npc.index, npc.index, WorldSpaceVec, vecDir, 80.0, FT_GiantSwordShockReach[FusionTier()], DMG_CLUB, "bullet_tracer02_blue");
 				}
 			}
 			
@@ -374,7 +381,7 @@ public void CombineGaint_ClotThink(int iNPC)
 									else
 										SDKHooks_TakeDamage(target, npc.index, npc.index, 200.0, DMG_CLUB, -1, _, vecHit);
 									
-									Custom_Knockback(npc.index, target, 750.0);
+									Custom_Knockback(npc.index, target, FT_GiantSwordKnockback[FusionTier()]);
 									
 									// Hit particle
 									
@@ -412,6 +419,7 @@ public void CombineGaint_ClotThink(int iNPC)
 
 public Action CombineGaint_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
+	FT_ReflectDamage(victim, attacker, inflictor, damagetype, 20.0, 0.0);
 	//Valid attackers only.
 	if(attacker <= 0)
 		return Plugin_Continue;
@@ -429,6 +437,7 @@ public Action CombineGaint_OnTakeDamage(int victim, int &attacker, int &inflicto
 
 public void CombineGaint_NPCDeath(int entity)
 {
+	FT_ReflectStop(entity);
 	CombineGaint npc = view_as<CombineGaint>(entity);
 	if(!npc.m_bGib)
 	{

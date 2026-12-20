@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_SoldierGraveSpeed[DIFF_TIER_MAX] = {280.0, 290.0, 290.0, 290.0, 290.0};
+static const float FT_SoldierGraveRocketDmg[DIFF_TIER_MAX] = {35.0, 35.0, 50.0, 50.0, 50.0};
+static const float FT_SoldierGraveRocketSpeed[DIFF_TIER_MAX] = {600.0, 600.0, 600.0, 600.0, 700.0};
+static const float FT_SoldierGraveFireCD[DIFF_TIER_MAX] = {2.0, 2.0, 2.0, 1.0, 1.0};
+
 static const char g_DeathSounds[][] = {
 	"vo/soldier_paincrticialdeath01.mp3",
 	"vo/soldier_paincrticialdeath02.mp3",
@@ -151,7 +156,7 @@ methodmap Soldier < CClotBody
 		func_NPCThink[npc.index] = Soldier_ClotThink;		
 		
 		//IDLE
-		npc.m_flSpeed = 280.0;
+		npc.m_flSpeed = FT_SoldierGraveSpeed[FusionTier()];
 		
 		npc.m_flGetClosestTargetTime = 0.0;
 		npc.StartPathing();
@@ -269,8 +274,8 @@ public void Soldier_ClotThink(int iNPC)
 						npc.AddGesture("ACT_MP_ATTACK_STAND_PRIMARY");
 						
 						npc.PlayMeleeSound();
-						npc.FireRocket(vecTarget, 35.0, 600.0);
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 2.0;
+						npc.FireRocket(vecTarget, FT_SoldierGraveRocketDmg[FusionTier()], FT_SoldierGraveRocketSpeed[FusionTier()]);
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_SoldierGraveFireCD[FusionTier()];
 						npc.m_flReloadIn = GetGameTime(npc.index) + 1.0;
 					}
 					npc.StopPathing();

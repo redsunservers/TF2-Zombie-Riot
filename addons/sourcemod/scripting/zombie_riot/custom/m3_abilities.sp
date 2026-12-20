@@ -127,6 +127,9 @@ public Action CommandAdminReinforce(int client, int args)
 
 public void M3_Abilities(int client)
 {
+	if(TeamLeader_M3(client))
+		return;
+
 	switch(Attack3AbilitySlotArray[client])
 	{
 		case 1:

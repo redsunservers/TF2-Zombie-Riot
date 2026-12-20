@@ -1,0 +1,8 @@
+"UnlitGeneric"
+{
+	"$basetexture" "zombie_riot/team_leader/markertext_0"
+	"$surfaceprop" "no_decal"
+	"$translucent" 1
+	"$vertexcolor" 1
+	"$vertexalpha" 1
+}

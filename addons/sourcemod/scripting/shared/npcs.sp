@@ -348,6 +348,8 @@ bool NPC_SpawnNext(bool panzer,
 						SetEntProp(entity_Spawner, Prop_Data, "m_iHealth", enemy.Health);
 					}
 
+					Waves_TierHealthBuff(entity_Spawner);
+
 					if(enemy.CustomName[0])
 					{
 						strcopy(c_NpcName[entity_Spawner], sizeof(c_NpcName[]), enemy.CustomName);
@@ -649,6 +651,7 @@ public Action Timer_Delay_BossSpawn(Handle timer, DataPack pack)
 			SetEntProp(entity, Prop_Data, "m_iHealth", RoundToCeil(float(GetEntProp(entity, Prop_Data, "m_iHealth")) * healthmulti));
 			SetEntProp(entity, Prop_Data, "m_iMaxHealth", RoundToCeil(float(ReturnEntityMaxHealth(entity)) * healthmulti));
 		}
+		Waves_TierHealthBuff(entity);
 		
 		b_NpcForcepowerupspawn[entity] = forcepowerup;
 
@@ -674,6 +677,10 @@ public Action Timer_Delay_BossSpawn(Handle timer, DataPack pack)
 
 void NPC_Ignite(int entity, int attacker, float duration, int weapon, float damageoverride = 8.0, bool colored = false)
 {
+#if defined ZR
+	if(FT_IsBurnImmune(entity))
+		return;
+#endif
 	if(!HasSpecificBuff(entity, "Black Flames") && HasSpecificBuff(entity, "Hardened Aura"))
 		return;
 	

@@ -1,6 +1,8 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_ScoutGraveSpeed[DIFF_TIER_MAX] = {300.0, 305.0, 310.0, 315.0, 320.0};
+
 static const char g_DeathSounds[][] = {
 	"vo/scout_paincrticialdeath01.mp3",
 	"vo/scout_paincrticialdeath02.mp3",
@@ -155,7 +157,7 @@ methodmap Scout < CClotBody
 		func_NPCOnTakeDamage[npc.index] = Scout_OnTakeDamage;
 		func_NPCThink[npc.index] = Scout_ClotThink;		
 		
-		npc.m_flSpeed = 300.0;
+		npc.m_flSpeed = FT_ScoutGraveSpeed[FusionTier()];
 		npc.m_flGetClosestTargetTime = 0.0;
 		npc.StartPathing();
 		

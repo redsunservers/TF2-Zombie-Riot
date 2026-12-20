@@ -1404,6 +1404,7 @@ void Store_ConfigSetup()
 	KeyValues kv = new KeyValues("Weapons");
 	kv.SetEscapeSequences(true);
 	kv.ImportFromFile(buffer);
+	Store_TrophyTierMenus(kv);
 	
 	char blacklist[6][32];
 	zr_tagblacklist.GetString(buffer, sizeof(buffer));
@@ -1436,6 +1437,84 @@ void Store_ConfigSetup()
 	AutoSaveTimer = CreateTimer(10.0, AutoSaveTime, 1);
 
 //	Gunsaw_StoreReloaded();
+}
+
+static void Store_TrophyTierMenus(KeyValues kv)
+{
+	kv.Rewind();
+	if(!kv.JumpToKey("Misc Items") || !kv.JumpToKey("Trophies"))
+	{
+		kv.Rewind();
+		return;
+	}
+
+	KeyValues trophies = new KeyValues("Trophies");
+	trophies.Import(kv);
+
+	if(kv.GotoFirstSubKey(false))
+	{
+		int result;
+		do
+		{
+			result = kv.DeleteThis();
+		}
+		while(result == 1);
+
+		if(result == 0)
+			kv.GoBack();
+	}
+
+	StringMap seen = new StringMap();
+	char name[64], textstore[64], customName[64];
+	for(int tier; tier < DIFF_TIER_MAX; tier++)
+	{
+		kv.JumpToKey(DifficultyTierName[tier], true);
+		kv.Import(trophies);
+		seen.Clear();
+		if(kv.GotoFirstSubKey())
+		{
+			do
+			{
+				kv.GetString("textstore", textstore, sizeof(textstore));
+				if(tier == DIFF_TIER_STANDARD)
+				{
+					if(textstore[0])
+						Items_MarkTrophy(Items_NameToId(textstore));
+
+					continue;
+				}
+
+				if(!textstore[0] || !seen.SetValue(textstore, 1, false))
+				{
+					kv.SetNum("hidden", 1);
+					continue;
+				}
+
+				kv.GetSectionName(name, sizeof(name));
+				kv.GetString("custom_name", customName, sizeof(customName));
+				if(!customName[0])
+					kv.SetString("custom_name", name);
+
+				Format(name, sizeof(name), "%s_%s", name, DifficultyTierName[tier]);
+				kv.SetSectionName(name);
+				Format(textstore, sizeof(textstore), "%s_%s", textstore, DifficultyTierName[tier]);
+				kv.SetString("textstore", textstore);
+				kv.SetNum("visual_desc_only", 1);
+				kv.DeleteKey("attributes");
+				kv.DeleteKey("index");
+				kv.DeleteKey("slot");
+			}
+			while(kv.GotoNextKey());
+
+			kv.GoBack();
+		}
+
+		kv.GoBack();
+	}
+
+	delete seen;
+	delete trophies;
+	kv.Rewind();
 }
 
 static Action AutoSaveTime(Handle timer, int client)
@@ -2033,6 +2112,7 @@ void Store_Reset()
 		Store_RoleResetClient(c);
 		LevelPerks_ResetClient(c);
 		Enmity_ResetClient(c);
+		TeamLeader_ResetClient(c);
 	}
 	static Item item;
 	int length = StoreItems.Length;
@@ -2404,6 +2484,7 @@ void Store_ResetClient(int client)
 	Store_RoleResetClient(client);
 	LevelPerks_ResetClient(client);
 	Enmity_ResetClient(client);
+	TeamLeader_ResetClient(client);
 	StarterCashMode[client] = true;
 	if(CvarInfiniteCash.BoolValue || PapModeDo == PAP_MODE_BUILDING_ONLY)
 	{
@@ -8607,6 +8688,16 @@ int Store_HeldWeaponRole(int client)
 	if(!Store_RolesEnabled())
 		return -1;
 
+	return ClientRole[client];
+}
+
+int Store_RoleAndSubOf(int client, int &sub)
+{
+	sub = SUBROLE_NONE;
+	if(!Store_RolesEnabled())
+		return -1;
+
+	sub = ClientSubRole[client];
 	return ClientRole[client];
 }
 

@@ -1,5 +1,9 @@
 #pragma semicolon 1
 #pragma newdecls required
+static const float FT_SniperMelee[DIFF_TIER_MAX] = {100.0, 100.0, 200.0, 200.0, 200.0};
+static const float FT_SniperSmg[DIFF_TIER_MAX] = {8.0, 8.0, 8.0, 12.0, 12.0};
+static const float FT_SniperSpeed[DIFF_TIER_MAX] = {300.0, 300.0, 300.0, 300.0, 320.0};
+
 
 static const char g_DeathSounds[][] = {
 	"vo/sniper_paincrticialdeath01.mp3",
@@ -152,7 +156,7 @@ methodmap SniperMain < CClotBody
 		SDKHook(npc.index, SDKHook_OnTakeDamagePost, SniperMain_ClotDamaged_Post);
 		
 		//IDLE
-		npc.m_flSpeed = 300.0;
+		npc.m_flSpeed = FT_SniperSpeed[FusionTier()];
 		
 		int skin = 5;
 		SetEntProp(npc.index, Prop_Send, "m_nSkin", skin);
@@ -304,7 +308,7 @@ public void SniperMain_ClotThink(int iNPC)
 							{
 								
 								if(!ShouldNpcDealBonusDamage(target))
-									SDKHooks_TakeDamage(target, npc.index, npc.index, 100.0, DMG_CLUB, -1, _, vecHit);
+									SDKHooks_TakeDamage(target, npc.index, npc.index, FT_SniperMelee[FusionTier()], DMG_CLUB, -1, _, vecHit);
 								else
 									SDKHooks_TakeDamage(target, npc.index, npc.index, 800.0, DMG_CLUB, -1, _, vecHit);
 								
@@ -417,7 +421,7 @@ public void SniperMain_ClotThink(int iNPC)
 					vecDir[2] = vecDirShooting[2] + x * vecSpread * vecRight[2] + y * vecSpread * vecUp[2]; 
 					NormalizeVector(vecDir, vecDir);
 					float WorldSpaceVec[3]; WorldSpaceCenter(npc.index, WorldSpaceVec);
-					FireBullet(npc.index, npc.m_iWearable4, WorldSpaceVec, vecDir, 8.0, 9000.0, DMG_BULLET, "bullet_tracer01_red");
+					FireBullet(npc.index, npc.m_iWearable4, WorldSpaceVec, vecDir, FT_SniperSmg[FusionTier()], 9000.0, DMG_BULLET, "bullet_tracer01_red");
 					npc.PlayRangedSound();
 				}
 			}
@@ -460,7 +464,7 @@ public void SniperMain_ClotDamaged_Post(int victim, int attacker, int inflictor,
 	SniperMain npc = view_as<SniperMain>(victim);
 	if(!NpcStats_IsEnemySilenced(npc.index))
 	{
-		if(15000 >= GetEntProp(npc.index, Prop_Data, "m_iHealth") && !npc.Anger)
+		if((FusionTier() >= DIFF_TIER_HARD ? ReturnEntityMaxHealth(npc.index) / 2 : 15000) >= GetEntProp(npc.index, Prop_Data, "m_iHealth") && !npc.Anger)
 		{
 			npc.Anger = true; //	>:(
 			npc.m_flSpeed = 330.0;

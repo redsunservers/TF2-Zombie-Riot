@@ -1221,6 +1221,7 @@ Action ObjectGeneric_ClotTakeDamage(int victim, int &attacker, int &inflictor, f
 void DestroyBuildingDo(int entity, bool DontCheckAgain = false)
 {
 	ObjectGeneric objstats = view_as<ObjectGeneric>(entity);
+	FT_OnBuildingDestroyed(entity);
 	if(IsValidEntity(objstats.m_iMasterBuilding) && !DontCheckAgain)
 	{
 		DestroyBuildingDo(objstats.m_iMasterBuilding, true);

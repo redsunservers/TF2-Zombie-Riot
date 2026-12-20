@@ -1,6 +1,10 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_ThiefCD[DIFF_TIER_MAX] = {0.6, 0.5, 0.4, 0.4, 0.4};
+static const float FT_ThiefWindup[DIFF_TIER_MAX] = {0.4, 0.4, 0.4, 0.3, 0.3};
+static const float FT_ThiefStab[DIFF_TIER_MAX] = {1.0, 1.0, 1.0, 1.0, 3.0};
+
 static const char g_DeathSounds[][] = {
 	"vo/spy_paincrticialdeath01.mp3",
 	"vo/spy_paincrticialdeath02.mp3",
@@ -266,7 +270,7 @@ public void SpyThief_ClotThink(int iNPC)
 					{
 						npc.AddGesture("ACT_MP_ATTACK_STAND_MELEE");
 						npc.PlayMeleeSound();
-						npc.m_flAttackHappens = GetGameTime(npc.index)+0.4;
+						npc.m_flAttackHappens = GetGameTime(npc.index)+FT_ThiefWindup[FusionTier()];
 						npc.m_flAttackHappens_bullshit = GetGameTime(npc.index)+0.54;
 						npc.m_flAttackHappenswillhappen = true;
 					}
@@ -286,7 +290,7 @@ public void SpyThief_ClotThink(int iNPC)
 							{
 								
 								if(!ShouldNpcDealBonusDamage(target))
-									SDKHooks_TakeDamage(target, npc.index, npc.index, 85.0, DMG_CLUB, -1, _, vecHit);
+									SDKHooks_TakeDamage(target, npc.index, npc.index, 85.0 * FT_StabMulti(npc.index, target, FT_ThiefStab[FusionTier()]), DMG_CLUB, -1, _, vecHit);
 								else
 									SDKHooks_TakeDamage(target, npc.index, npc.index, 400.0, DMG_CLUB, -1, _, vecHit);
 								
@@ -299,13 +303,13 @@ public void SpyThief_ClotThink(int iNPC)
 							} 
 						}
 						delete swingTrace;
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 0.6;
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_ThiefCD[FusionTier()];
 						npc.m_flAttackHappenswillhappen = false;
 					}
 					else if (npc.m_flAttackHappens_bullshit < GetGameTime(npc.index) && npc.m_flAttackHappenswillhappen)
 					{
 						npc.m_flAttackHappenswillhappen = false;
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 0.6;
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_ThiefCD[FusionTier()];
 					}
 				}
 			}

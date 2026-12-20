@@ -1,6 +1,10 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_EngineerGraveSpeed[DIFF_TIER_MAX] = {250.0, 260.0, 270.0, 280.0, 280.0};
+static const float FT_EngineerGraveMelee[DIFF_TIER_MAX] = {65.0, 65.0, 65.0, 65.0, 70.0};
+static const float FT_EngineerGraveBonus[DIFF_TIER_MAX] = {500.0, 500.0, 500.0, 500.0, 1000.0};
+
 static const char g_DeathSounds[][] = {
 	"vo/engineer_paincrticialdeath01.mp3",
 	"vo/engineer_paincrticialdeath02.mp3",
@@ -161,7 +165,7 @@ methodmap Engineer < CClotBody
 		npc.StartPathing();
 		
 		
-		npc.m_flSpeed = 250.0;
+		npc.m_flSpeed = FT_EngineerGraveSpeed[FusionTier()];
 		
 		int skin = 5;
 		SetEntProp(npc.index, Prop_Send, "m_nSkin", skin);
@@ -215,7 +219,7 @@ public void Engineer_ClotThink(int iNPC)
 	
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
-		npc.m_iTarget = GetClosestTarget(npc.index);
+		npc.m_iTarget = FT_EngineerTarget(npc.index);
 		npc.m_flGetClosestTargetTime = GetGameTime(npc.index) + GetRandomRetargetTime();
 	}
 	
@@ -282,10 +286,12 @@ public void Engineer_ClotThink(int iNPC)
 							if(target > 0) 
 							{
 								
+								if(FusionTier() >= DIFF_TIER_ULTIMATE)
+									FT_MarkEngineerHit(target);
 								if(!ShouldNpcDealBonusDamage(target))
-									SDKHooks_TakeDamage(target, npc.index, npc.index, 65.0, DMG_CLUB, -1, _, vecHit);
+									SDKHooks_TakeDamage(target, npc.index, npc.index, FT_EngineerGraveMelee[FusionTier()], DMG_CLUB, -1, _, vecHit);
 								else
-									SDKHooks_TakeDamage(target, npc.index, npc.index, 500.0, DMG_CLUB, -1, _, vecHit);
+									SDKHooks_TakeDamage(target, npc.index, npc.index, FT_EngineerGraveBonus[FusionTier()], DMG_CLUB, -1, _, vecHit);
 								
 								
 								
@@ -317,7 +323,7 @@ public void Engineer_ClotThink(int iNPC)
 		npc.StopPathing();
 		
 		npc.m_flGetClosestTargetTime = 0.0;
-		npc.m_iTarget = GetClosestTarget(npc.index);
+		npc.m_iTarget = FT_EngineerTarget(npc.index);
 	}
 	npc.PlayIdleAlertSound();
 }

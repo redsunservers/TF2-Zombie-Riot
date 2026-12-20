@@ -1,0 +1,6 @@
+"Sprite"
+{
+	"$basetexture" "zombie_riot/team_leader/markerbase"
+	"$spriteorientation" "oriented"
+	"$spriteorigin" "[ 0.50 0.50 ]"
+}

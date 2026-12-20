@@ -1,6 +1,8 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_PyroGiantBurn[DIFF_TIER_MAX] = {0.0, 2.0, 5.0, 5.0, 5.0};
+
 static const char g_DeathSounds[][] = {
 	"vo/pyro_paincrticialdeath01.mp3",
 	"vo/pyro_paincrticialdeath02.mp3",
@@ -144,6 +146,8 @@ methodmap PyroGiant < CClotBody
 		
 
 		func_NPCDeath[npc.index] = PyroGiant_NPCDeath;
+		if(FusionTier() >= DIFF_TIER_ULTIMATE)
+			FT_SetBurnImmune(npc.index);
 		func_NPCOnTakeDamage[npc.index] = PyroGiant_OnTakeDamage;
 		func_NPCThink[npc.index] = PyroGiant_ClotThink;		
 		
@@ -290,6 +294,8 @@ public void PyroGiant_ClotThink(int iNPC)
 								{
 									SDKHooks_TakeDamage(target, npc.index, npc.index, 150.0, DMG_CLUB, -1, _, vecHit);
 								//	TF2_IgnitePlayer(target, npc.index, 5.0);
+									if(FT_PyroGiantBurn[FusionTier()] > 0.0)
+										NPC_Ignite(target, npc.index, FT_PyroGiantBurn[FusionTier()], -1);
 								}
 								else
 									SDKHooks_TakeDamage(target, npc.index, npc.index, 1000.0, DMG_CLUB, -1, _, vecHit);
@@ -348,6 +354,8 @@ public Action PyroGiant_OnTakeDamage(int victim, int &attacker, int &inflictor, 
 
 public void PyroGiant_NPCDeath(int entity)
 {
+	if(FusionTier() >= DIFF_TIER_SAVAGE)
+		FT_BurnAround(entity, 200.0, 5.0, "heavy_ring_of_fire");
 	PyroGiant npc = view_as<PyroGiant>(entity);
 	if(!npc.m_bGib)
 	{

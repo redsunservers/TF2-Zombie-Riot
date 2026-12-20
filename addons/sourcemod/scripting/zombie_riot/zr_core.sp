@@ -455,6 +455,30 @@ float RoundStartTime;
 char WhatDifficultySetting_Internal[32];
 char WhatDifficultySetting[32];
 char WhatModifierSetting[32];
+#define DIFF_TIER_SPECIAL	-1
+#define DIFF_TIER_STANDARD	0
+#define DIFF_TIER_HARD		1
+#define DIFF_TIER_EXTREME	2
+#define DIFF_TIER_SAVAGE	3
+#define DIFF_TIER_ULTIMATE	4
+#define DIFF_TIER_MAX		5
+char DifficultyTierName[][] =
+{
+	"Standard",
+	"Hard",
+	"Extreme",
+	"Savage",
+	"Ultimate"
+};
+#define TIER_SET_FUSION	"infected_silvester"
+stock bool InFusionTierSet()
+{
+	return Waves_InTierSet(TIER_SET_FUSION);
+}
+stock int FusionTier()
+{
+	return Waves_GetTierOf(TIER_SET_FUSION);
+}
 float healing_cooldown[MAXPLAYERS];
 float f_TimeAfterSpawn[MAXPLAYERS];
 float WoodAmount[MAXPLAYERS];
@@ -793,6 +817,8 @@ char s_MissionClient[64]; // Who hired us for the current job
 #include "custom/addons/weapon_wand_freeze.sp"
 #include "custom/addons/level_perks.sp"
 #include "custom/addons/enmity.sp"
+#include "custom/addons/team_leader.sp"
+#include "custom/addons/fusion_tiers.sp"
 
 void ZR_PluginLoad()
 {
@@ -1400,6 +1426,9 @@ void ZR_ClientPutInServer(int client)
 	if(BetWar_Mode() || Dungeon_Mode())
 		b_AntiLateSpawn_Allow[client] = true;
 
+	if(!b_AntiLateSpawn_Allow[client])
+		LogMessage("[LMS-DIAG] %N (%d) marked as a late joiner: alive %d, team %d, round %d, wave %d", client, client, IsPlayerAlive(client), GetClientTeam(client), CurrentRound[Rounds_Default], CurrentWave[Rounds_Default]);
+
 	SoundManual_OnClientPutInServer(client);
 }
 
@@ -1411,6 +1440,7 @@ void ZR_ClientDisconnect(int client)
 	SetClientTutorialStep(client, 0);
 	DataBase_ClientDisconnect(client);
 	Building_ClientDisconnect(client);
+	TeamLeader_ClientDisconnect(client);
 	Queue_ClientDisconnect(client);
 	Vehicle_Exit(client, true, false);
 	Reset_stats_Amphi_Singular(client);
@@ -2294,6 +2324,21 @@ void CheckLastMannStanding(int killed)
 
 	}
 }
+void LastMannDiag_RedPlayers(char[] buffer, int length)
+{
+	buffer[0] = 0;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsClientInGame(client) || GetClientTeam(client) != 2 || IsFakeClient(client))
+			continue;
+
+		Format(buffer, length, "%s %d(alive %d, teuton %d, down %d, late ok %d, in wave %d, called %d)", buffer, client, IsPlayerAlive(client), TeutonType[client], dieingstate[client], b_AntiLateSpawn_Allow[client], WasHereSinceStartOfWave(client), HasSpecificBuff(client, "Call of the Heartbroken"));
+	}
+
+	if(!buffer[0])
+		strcopy(buffer, length, " none");
+}
+
 void CheckAlivePlayers(int killed=0, int Hurtviasdkhook = 0, bool TestLastman = false, bool CheckDownedState = false)
 {
 	if(!Waves_Started() || Waves_InSetup() || GameRules_GetRoundState() != RoundState_ZombieRiot || Dungeon_CanRespawn() || Arena_Mode())
@@ -2349,8 +2394,14 @@ void CheckAlivePlayers(int killed=0, int Hurtviasdkhook = 0, bool TestLastman = 
 			continue;
 
 		if(!b_AntiLateSpawn_Allow[client])
-			continue;
-		CurrentPlayers++;
+		{
+			if(killed == client || !IsPlayerAlive(client) || TeutonType[client] != TEUTON_NONE || dieingstate[client] != 0)
+				continue;
+		}
+		else
+		{
+			CurrentPlayers++;
+		}
 		if(HasSpecificBuff(client, "Call of the Heartbroken"))
 			continue;
 
@@ -2446,7 +2497,9 @@ void CheckAlivePlayers(int killed=0, int Hurtviasdkhook = 0, bool TestLastman = 
 
 	if(!rogue)
 	{
-		LogMessage("[LMS-DIAG] round lost: killed %d, last man applied %d, lastman %d, alone %d, living players %d", killed, applied_lastmann_buffs_once, LastMann, b_IsAloneOnServer, PlayersLeftAliveHere);
+		char redPlayers[768];
+		LastMannDiag_RedPlayers(redPlayers, sizeof(redPlayers));
+		LogMessage("[LMS-DIAG] round lost: killed %d, hurt %d, test %d, downed state %d, last man applied %d, lastman %d, alone %d, living players %d | red players:%s", killed, Hurtviasdkhook, TestLastman, CheckDownedState, applied_lastmann_buffs_once, LastMann, b_IsAloneOnServer, PlayersLeftAliveHere, redPlayers);
 		ForcePlayerLoss(false);
 	}
 

@@ -1,6 +1,14 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_SurvivorSpeed[DIFF_TIER_MAX] = {170.0, 200.0, 200.0, 200.0, 225.0};
+static const float FT_SurvivorAngrySpeed[DIFF_TIER_MAX] = {200.0, 220.0, 220.0, 220.0, 275.0};
+static const float FT_SurvivorMelee[DIFF_TIER_MAX] = {75.0, 75.0, 75.0, 100.0, 100.0};
+static const float FT_SurvivorBonus[DIFF_TIER_MAX] = {250.0, 250.0, 250.0, 350.0, 350.0};
+static const float FT_SurvivorKnockback[DIFF_TIER_MAX] = {500.0, 500.0, 500.0, 1000.0, 1000.0};
+static const int FT_SurvivorIonRange[DIFF_TIER_MAX] = {175, 175, 250, 250, 250};
+static int FT_SurvivorRef[MAXENTITIES];
+
 static char g_DeathSounds[][] = {
 	"vo/ravenholm/monk_death07.wav",
 };
@@ -243,7 +251,8 @@ methodmap FatherGrigori < CClotBody
 		//IDLE
 		npc.m_bThisNpcIsABoss = true;
 		npc.m_iState = 0;
-		npc.m_flSpeed = 170.0;
+		npc.m_flSpeed = FT_SurvivorSpeed[FusionTier()];
+		FT_SurvivorRef[npc.index] = EntIndexToEntRef(npc.index);
 		npc.m_flDoingAnimation = 0.0;
 		npc.m_flNextRangedAttack = 0.0;
 		npc.m_flNextRangedBarrage_Spam = 0.0;
@@ -430,6 +439,7 @@ public void FatherGrigori_ClotThink(int iNPC)
 	//			npc.AddGesture("ACT_SIGNAL1");
 				npc.PlayPullSound();
 				FatherGrigori_IOC_Invoke(EntIndexToEntRef(npc.index), closest);
+				FT_SurvivorSecondIon(npc.index, closest);
 			}
 			else if (npc.Anger)
 			{
@@ -439,6 +449,7 @@ public void FatherGrigori_ClotThink(int iNPC)
 				npc.m_flDoingAnimation = GetGameTime(npc.index) + 1.5;
 				npc.PlayPullSound();
 				FatherGrigori_IOC_Invoke(EntIndexToEntRef(npc.index), closest);
+				FT_SurvivorSecondIon(npc.index, closest);
 			}
 		}
 		//Target close enough to hit
@@ -475,12 +486,12 @@ public void FatherGrigori_ClotThink(int iNPC)
 						{
 							{
 								if(!ShouldNpcDealBonusDamage(target))
-									SDKHooks_TakeDamage(target, npc.index, npc.index, 75.0, DMG_CLUB, -1, _, vecHit);
+									SDKHooks_TakeDamage(target, npc.index, npc.index, FT_SurvivorMelee[FusionTier()], DMG_CLUB, -1, _, vecHit);
 								else
-									SDKHooks_TakeDamage(target, npc.index, npc.index, 250.0, DMG_CLUB, -1, _, vecHit);
+									SDKHooks_TakeDamage(target, npc.index, npc.index, FT_SurvivorBonus[FusionTier()], DMG_CLUB, -1, _, vecHit);
 							}
 							
-							Custom_Knockback(npc.index, target, 500.0);
+							Custom_Knockback(npc.index, target, FT_SurvivorKnockback[FusionTier()]);
 							
 							// Hit particle
 							
@@ -654,7 +665,7 @@ public void FatherGrigori_IonAttack(Handle &data)
 	else
 	{
 		startPosition[2] += 25.0;
-		makeexplosion(client, startPosition, 150, 175);
+		makeexplosion(client, startPosition, 150, FT_SurvivorIonBoom(client));
 		startPosition[2] -= 25.0;
 		TE_SetupExplosion(startPosition, gExplosive1, 10.0, 1, 0, 0, 0);
 		TE_SendToAll();
@@ -765,7 +776,7 @@ public void FatherGrigori_OnTakeDamagePost(int victim, int attacker, int inflict
 		npc.Anger = true; //	>:(
 		npc.PlayAngerSound();
 		{
-			npc.m_flSpeed = 200.0;
+			npc.m_flSpeed = FT_SurvivorAngrySpeed[FusionTier()];
 		}
 		if(npc.m_bThisNpcIsABoss)
 		{
@@ -797,3 +808,57 @@ public void FatherGrigori_NPCDeath(int entity)
 	
 
 
+
+static int FT_SurvivorIonBoom(int entity)
+{
+	if(entity > 0 && FT_SurvivorRef[entity] == EntIndexToEntRef(entity))
+		return FT_SurvivorIonRange[FusionTier()];
+
+	return 175;
+}
+
+static void FT_SurvivorSecondIon(int entity, int target)
+{
+	if(FusionTier() < DIFF_TIER_ULTIMATE)
+		return;
+
+	float me[3], pos[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", me);
+	float spacing = 2.0 * float(FT_SurvivorIonRange[DIFF_TIER_ULTIMATE]);
+	int best = -1;
+	float bestDist;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsClientInGame(client) || !IsPlayerAlive(client) || GetTeam(client) != TFTeam_Red || dieingstate[client] != 0)
+			continue;
+
+		GetClientAbsOrigin(client, pos);
+		float dist = GetVectorDistance(me, pos);
+		if(dist >= spacing && (best == -1 || dist < bestDist))
+		{
+			best = client;
+			bestDist = dist;
+		}
+	}
+
+	if(best == -1)
+	{
+		if(target < 1 || !IsValidEntity(target))
+			return;
+
+		best = target;
+	}
+
+	GetEntPropVector(best, Prop_Data, "m_vecAbsOrigin", pos);
+	Handle data = CreateDataPack();
+	WritePackFloat(data, pos[0]);
+	WritePackFloat(data, pos[1]);
+	WritePackFloat(data, pos[2]);
+	WritePackCell(data, 87.0);
+	WritePackFloat(data, 0.0);
+	WritePackFloat(data, 250.0);
+	WritePackFloat(data, 10.0);
+	WritePackCell(data, EntIndexToEntRef(entity));
+	ResetPack(data);
+	FatherGrigori_IonAttack(data);
+}

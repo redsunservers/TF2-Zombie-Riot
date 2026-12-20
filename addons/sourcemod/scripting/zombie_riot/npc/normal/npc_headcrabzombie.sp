@@ -1,5 +1,10 @@
 #pragma semicolon 1
 #pragma newdecls required
+
+static const float FT_HeadcrabSpeed[DIFF_TIER_MAX] = {120.0, 150.0, 175.0, 200.0, 250.0};
+static const float FT_HeadcrabMelee[DIFF_TIER_MAX] = {50.0, 60.0, 60.0, 70.0, 70.0};
+static const float FT_HeadcrabBonus[DIFF_TIER_MAX] = {80.0, 90.0, 90.0, 100.0, 100.0};
+static const float FT_HeadcrabWindup[DIFF_TIER_MAX] = {0.7, 0.7, 0.5, 0.5, 0.5};
  
 static char g_DeathSounds[][] = {
 	"npc/zombie/zombie_die1.wav",
@@ -210,7 +215,7 @@ methodmap HeadcrabZombie < CClotBody
 		npc.m_iNpcStepVariation = STEPTYPE_NORMAL;
 		
 		//IDLE
-		npc.m_flSpeed = 120.0;
+		npc.m_flSpeed = FT_HeadcrabSpeed[FusionTier()];
 		func_NPCDeath[npc.index] = HeadcrabZombie_NPCDeath;
 		func_NPCThink[npc.index] = HeadcrabZombie_ClotThink;
 		func_NPCOnTakeDamage[npc.index] = Generic_OnTakeDamage;
@@ -300,7 +305,7 @@ public void HeadcrabZombie_ClotThink(int iNPC)
 				{
 					npc.AddGesture("ACT_MELEE_ATTACK1");
 					npc.PlayMeleeSound();
-					npc.m_flAttackHappens = GetGameTime(npc.index)+0.7;
+					npc.m_flAttackHappens = GetGameTime(npc.index)+FT_HeadcrabWindup[FusionTier()];
 					npc.m_flAttackHappens_bullshit = GetGameTime(npc.index)+0.83;
 					npc.m_flAttackHappenswillhappen = true;
 				}
@@ -318,9 +323,9 @@ public void HeadcrabZombie_ClotThink(int iNPC)
 						{
 							{
 								if(!ShouldNpcDealBonusDamage(target))
-									SDKHooks_TakeDamage(target, npc.index, npc.index, 50.0, DMG_CLUB, -1, _, vecHit);
+									SDKHooks_TakeDamage(target, npc.index, npc.index, FT_HeadcrabMelee[FusionTier()], DMG_CLUB, -1, _, vecHit);
 								else
-									SDKHooks_TakeDamage(target, npc.index, npc.index, 80.0, DMG_CLUB, -1, _, vecHit);					
+									SDKHooks_TakeDamage(target, npc.index, npc.index, FT_HeadcrabBonus[FusionTier()], DMG_CLUB, -1, _, vecHit);					
 							}
 							
 							

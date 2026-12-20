@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_FastZombieFortCD[DIFF_TIER_MAX] = {0.6, 0.5, 0.4, 0.4, 0.4};
+static const float FT_FastZombieFortMelee[DIFF_TIER_MAX] = {12.0, 12.0, 12.0, 20.0, 20.0};
+static const float FT_FastZombieFortBonus[DIFF_TIER_MAX] = {20.0, 20.0, 20.0, 25.0, 25.0};
+static const float FT_FastZombieFortSlow[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.0, 2.0};
+
 static char g_DeathSounds[][] = {
 	"npc/fast_zombie/wake1.wav",
 };
@@ -266,10 +271,13 @@ public void FortifiedFastZombie_ClotThink(int iNPC)
 		if(npc.m_flJumpCooldown < GetGameTime(npc.index) && npc.m_flInJump > GetGameTime(npc.index))
 		{
 			PluginBot_Jump(npc.index, vecTarget);
+			FT_JumpStart(npc.index);
 			npc.PlayLeapDone();
 			npc.m_flJumpCooldown = GetGameTime(npc.index) + 5.0;
 			
 		}
+		if(FT_FastZombieFortSlow[FusionTier()] > 0.0)
+			FT_JumpSlow(npc.index, PrimaryThreatIndex, FT_FastZombieFortSlow[FusionTier()]);
 		if(npc.m_flInJump > GetGameTime(npc.index))
 		{
 			npc.StopPathing();
@@ -315,9 +323,9 @@ public void FortifiedFastZombie_ClotThink(int iNPC)
 					if(target > 0) 
 					{
 						if(!ShouldNpcDealBonusDamage(target))
-							SDKHooks_TakeDamage(target, npc.index, npc.index, 12.0, DMG_CLUB, -1, _, vecHit);
+							SDKHooks_TakeDamage(target, npc.index, npc.index, FT_FastZombieFortMelee[FusionTier()], DMG_CLUB, -1, _, vecHit);
 						else
-							SDKHooks_TakeDamage(target, npc.index, npc.index, 20.0, DMG_CLUB, -1, _, vecHit);
+							SDKHooks_TakeDamage(target, npc.index, npc.index, FT_FastZombieFortBonus[FusionTier()], DMG_CLUB, -1, _, vecHit);
 								
 						// Hit particle
 						
@@ -328,7 +336,7 @@ public void FortifiedFastZombie_ClotThink(int iNPC)
 					} 
 				}
 				delete swingTrace;
-				npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 0.6;
+				npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_FastZombieFortCD[FusionTier()];
 			}
 			npc.StopPathing();
 			

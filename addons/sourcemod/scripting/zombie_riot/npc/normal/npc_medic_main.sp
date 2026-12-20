@@ -1,6 +1,8 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_MedicMainHeal[DIFF_TIER_MAX] = {0.0, 0.01, 0.02, 0.03, 0.05};
+
 static const char g_MeleeHitSounds[][] = {
 	"weapons/ubersaw_hit1.wav",
 	"weapons/ubersaw_hit2.wav",
@@ -245,6 +247,8 @@ public void MedicMain_ClotThink(int iNPC)
 									SDKHooks_TakeDamage(target, npc.index, npc.index, 100.0, DMG_CLUB, -1, _, vecHit);
 								else
 									SDKHooks_TakeDamage(target, npc.index, npc.index, 550.0, DMG_CLUB, -1, _, vecHit);
+								if(FT_MedicMainHeal[FusionTier()] > 0.0)
+									HealEntityGlobal(npc.index, npc.index, float(ReturnEntityMaxHealth(npc.index)) * FT_MedicMainHeal[FusionTier()], 1.0, 0.0, HEAL_SELFHEAL|HEAL_PASSIVE_NO_NOTIF);
 								
 								
 								

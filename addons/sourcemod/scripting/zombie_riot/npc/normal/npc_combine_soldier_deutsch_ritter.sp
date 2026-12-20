@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_RitterKnockback[DIFF_TIER_MAX] = {350.0, 500.0, 750.0, 750.0, 750.0};
+static const float FT_RitterSlamCD[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 20.0, 15.0};
+static const float FT_RitterSlamRadius[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 100.0, 150.0};
+static float FT_RitterSlamNext[MAXENTITIES];
+
 static const char g_DeathSounds[][] = {
 	"npc/combine_soldier/die1.wav",
 	"npc/combine_soldier/die2.wav",
@@ -185,6 +190,7 @@ methodmap CombineDeutsch < CClotBody
 		npc.m_flAttackHappenswillhappen = false;
 		npc.m_fbRangedSpecialOn = false;
 		
+		FT_RitterSlamNext[npc.index] = GetGameTime(npc.index) + FT_RitterSlamCD[FusionTier()];
 		npc.m_iWearable3 = npc.EquipItem("weapon_bone", "models/weapons/c_models/c_claymore/c_claymore.mdl");
 		SetVariantString("0.8");
 		AcceptEntityInput(npc.m_iWearable3, "SetModelScale");
@@ -237,6 +243,7 @@ public void CombineDeutsch_ClotThink(int iNPC)
 	}
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.1;
+	FT_RitterSlam(npc.index);
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
@@ -315,7 +322,8 @@ public void CombineDeutsch_ClotThink(int iNPC)
 									else
 										SDKHooks_TakeDamage(target, npc.index, npc.index, 600.0, DMG_CLUB, -1, _, vecHit);
 									
-									Custom_Knockback(npc.index, target, 350.0);
+									if(FusionTier() == DIFF_TIER_STANDARD)
+										Custom_Knockback(npc.index, target, FT_RitterKnockback[FusionTier()]);
 									
 									// Hit particle
 									
@@ -325,6 +333,8 @@ public void CombineDeutsch_ClotThink(int iNPC)
 								} 
 							}
 						delete swingTrace;
+						if(FusionTier() > DIFF_TIER_STANDARD)
+							FT_RitterSwingKnock(npc.index);
 						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 0.9;
 						npc.m_flAttackHappenswillhappen = false;
 					}
@@ -394,4 +404,25 @@ public void CombineDeutsch_NPCDeath(int entity)
 		RemoveEntity(npc.m_iWearable1);
 	if(IsValidEntity(npc.m_iWearable2))
 		RemoveEntity(npc.m_iWearable2);
+}
+
+static void FT_RitterSlam(int entity)
+{
+	int tier = FusionTier();
+	if(FT_RitterSlamCD[tier] <= 0.0 || FT_RitterSlamNext[entity] > GetGameTime(entity))
+		return;
+
+	FT_RitterSlamNext[entity] = GetGameTime(entity) + FT_RitterSlamCD[tier];
+	float pos[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	view_as<CClotBody>(entity).AddGesture("ACT_TEUTON_ATTACK_NEW", _, _, _, 1.1);
+	ParticleEffectAt(pos, "Explosion_ShockWave_01", 1.0);
+	FT_KnockAway(entity, pos, FT_RitterSlamRadius[tier], 500.0, -90.0, true);
+}
+
+static void FT_RitterSwingKnock(int entity)
+{
+	float pos[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	FT_KnockAway(entity, pos, NORMAL_ENEMY_MELEE_RANGE_FLOAT, FT_RitterKnockback[FusionTier()], -45.0, false);
 }

@@ -1,6 +1,10 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_HalfCloakCD[DIFF_TIER_MAX] = {1.0, 0.8, 0.6, 0.6, 0.6};
+static const float FT_HalfCloakStab[DIFF_TIER_MAX] = {1.0, 1.0, 1.0, 3.0, 3.0};
+static const float FT_HalfCloakRevolver[DIFF_TIER_MAX] = {30.0, 30.0, 30.0, 30.0, 40.0};
+
 static const char g_DeathSounds[][] = {
 	"vo/spy_paincrticialdeath01.mp3",
 	"vo/spy_paincrticialdeath02.mp3",
@@ -384,7 +388,7 @@ public void SpyCloaked_ClotThink(int iNPC)
 					vecDir[2] = vecDirShooting[2] + x * vecSpread * vecRight[2] + y * vecSpread * vecUp[2]; 
 					NormalizeVector(vecDir, vecDir);
 					float WorldSpaceVec[3]; WorldSpaceCenter(npc.index, WorldSpaceVec);
-					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, 30.0, 9000.0, DMG_BULLET, "bullet_tracer01_red");
+					FireBullet(npc.index, npc.m_iWearable1, WorldSpaceVec, vecDir, FT_HalfCloakRevolver[FusionTier()], 9000.0, DMG_BULLET, "bullet_tracer01_red");
 					npc.PlayRangedSound();
 				}
 			}
@@ -423,7 +427,7 @@ public void SpyCloaked_ClotThink(int iNPC)
 								if(target > 0) 
 								{
 									if(!ShouldNpcDealBonusDamage(target))
-										SDKHooks_TakeDamage(target, npc.index, npc.index, 75.0, DMG_CLUB, -1, _, vecHit);
+										SDKHooks_TakeDamage(target, npc.index, npc.index, 75.0 * FT_StabMulti(npc.index, target, FT_HalfCloakStab[FusionTier()]), DMG_CLUB, -1, _, vecHit);
 									else
 										SDKHooks_TakeDamage(target, npc.index, npc.index, 400.0, DMG_CLUB, -1, _, vecHit);
 									
@@ -436,13 +440,13 @@ public void SpyCloaked_ClotThink(int iNPC)
 								} 
 							}
 						delete swingTrace;
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 1.0;
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_HalfCloakCD[FusionTier()];
 						npc.m_flAttackHappenswillhappen = false;
 					}
 					else if (npc.m_flAttackHappens_bullshit < GetGameTime(npc.index) && npc.m_flAttackHappenswillhappen)
 					{
 						npc.m_flAttackHappenswillhappen = false;
-						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + 1.0;
+						npc.m_flNextMeleeAttack = GetGameTime(npc.index) + FT_HalfCloakCD[FusionTier()];
 					}
 				}
 			}

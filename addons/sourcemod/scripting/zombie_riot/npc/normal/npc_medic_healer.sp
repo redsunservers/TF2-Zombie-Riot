@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_MedicHealerSpeed[DIFF_TIER_MAX] = {300.0, 320.0, 320.0, 320.0, 320.0};
+static const float FT_MedicHealerRange[DIFF_TIER_MAX] = {250000.0, 250000.0, 562500.0, 562500.0, 562500.0};
+static const float FT_MedicHealerSelfHeal[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.05, 0.05};
+static const float FT_MedicHealerDeathHeal[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.0, 0.01};
+
 static const char g_MeleeHitSounds[][] = {
 	"weapons/ubersaw_hit1.wav",
 	"weapons/ubersaw_hit2.wav",
@@ -111,7 +116,7 @@ methodmap MedicHealer < CClotBody
 		
 		
 		//IDLE
-		npc.m_flSpeed = 300.0;
+		npc.m_flSpeed = FT_MedicHealerSpeed[FusionTier()];
 		npc.m_iWearable5 = INVALID_ENT_REFERENCE;
 		Is_a_Medic[npc.index] = true;
 		npc.m_bFUCKYOU = false;
@@ -224,7 +229,7 @@ public void MedicHealer_ClotThink(int iNPC)
 			float VecSelfNpc[3]; WorldSpaceCenter(npc.index, VecSelfNpc);
 			float flDistanceToTarget = GetVectorDistance(vecTarget, VecSelfNpc, true);
 			
-			if(flDistanceToTarget < 250000 && Can_I_See_Enemy_Only(npc.index, PrimaryThreatIndex))
+			if(flDistanceToTarget < FT_MedicHealerRange[FusionTier()] && Can_I_See_Enemy_Only(npc.index, PrimaryThreatIndex))
 			{
 				if(flDistanceToTarget < 62500)
 				{
@@ -367,6 +372,8 @@ public void MedicHealer_ClotThink(int iNPC)
 									SDKHooks_TakeDamage(target, npc.index, npc.index, 70.0, DMG_CLUB, -1, _, vecHit);
 								else
 									SDKHooks_TakeDamage(target, npc.index, npc.index, 350.0, DMG_CLUB, -1, _, vecHit);
+								if(FT_MedicHealerSelfHeal[FusionTier()] > 0.0)
+									HealEntityGlobal(npc.index, npc.index, float(ReturnEntityMaxHealth(npc.index)) * FT_MedicHealerSelfHeal[FusionTier()], 1.0, 0.0, HEAL_SELFHEAL|HEAL_PASSIVE_NO_NOTIF);
 								
 								
 								
@@ -422,6 +429,8 @@ public Action MedicHealer_OnTakeDamage(int victim, int &attacker, int &inflictor
 
 public void MedicHealer_NPCDeath(int entity)
 {
+	if(FT_MedicHealerDeathHeal[FusionTier()] > 0.0)
+		FT_HealAround(entity, 100.0, FT_MedicHealerDeathHeal[FusionTier()]);
 	MedicHealer npc = view_as<MedicHealer>(entity);
 	if(!npc.m_bGib)
 	{

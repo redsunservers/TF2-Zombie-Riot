@@ -77,6 +77,7 @@ void NPC_ConfigSetup()
 	ObjectAmmobox_MapStart();
 	ObjectArmorTable_MapStart();
 	ObjectPerkMachine_MapStart();
+	FT_CopyMapStart();
 	ObjectPackAPunch_MapStart();
 	ObjectHealingStation_MapStart();
 	ObjectTinkerAnvil_MapStart();

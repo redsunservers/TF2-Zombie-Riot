@@ -1,6 +1,11 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+static const float FT_HeavyGiantGraveResist[DIFF_TIER_MAX] = {1.0, 0.7, 0.7, 0.7, 0.7};
+static const float FT_HeavyGiantGraveSpeed[DIFF_TIER_MAX] = {200.0, 200.0, 220.0, 220.0, 220.0};
+static const float FT_HeavyGiantGraveResistLow[DIFF_TIER_MAX] = {1.0, 0.7, 0.7, 0.5, 0.5};
+static const float FT_HeavyGiantGraveArmour[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.0, 0.33};
+
 static const char g_DeathSounds[][] = {
 	"vo/heavy_paincrticialdeath01.mp3",
 	"vo/heavy_paincrticialdeath02.mp3",
@@ -154,7 +159,9 @@ methodmap HeavyGiant < CClotBody
 		func_NPCThink[npc.index] = HeavyGiant_ClotThink;		
 		
 		//IDLE
-		npc.m_flSpeed = 200.0;
+		npc.m_flSpeed = FT_HeavyGiantGraveSpeed[FusionTier()];
+		npc.m_flMeleeArmor = FT_HeavyGiantGraveResist[FusionTier()];
+		npc.m_flRangedArmor = FT_HeavyGiantGraveResist[FusionTier()];
 		npc.m_iState = 0;
 		
 		npc.m_flGetClosestTargetTime = 0.0;
@@ -199,6 +206,14 @@ public void HeavyGiant_ClotThink(int iNPC)
 	}
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.1;
+	if(FusionTier() >= DIFF_TIER_SAVAGE)
+	{
+		float resist = (GetEntProp(npc.index, Prop_Data, "m_iHealth") * 2 < ReturnEntityMaxHealth(npc.index)) ? FT_HeavyGiantGraveResistLow[FusionTier()] : FT_HeavyGiantGraveResist[FusionTier()];
+		npc.m_flMeleeArmor = resist;
+		npc.m_flRangedArmor = resist;
+	}
+	if(FT_HeavyGiantGraveArmour[FusionTier()] > 0.0)
+		GrantEntityArmor(npc.index, true, FT_HeavyGiantGraveArmour[FusionTier()], 0.01, 0);
 
 	
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
