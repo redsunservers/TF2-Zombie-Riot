@@ -1179,7 +1179,10 @@ void ZR_MapStart()
 	//This enables the MVM money hud, looks way better.
 	//SetVariantString("ForceEnableUpgrades(2)");
 	//AcceptEntityInput(0, "RunScriptCode");
-	CreateMVMPopulator();
+	char mapName[PLATFORM_MAX_PATH];
+	GetCurrentMap(mapName, sizeof(mapName));
+	if(ZR_IsOwnMap(mapName))
+		CreateMVMPopulator();
 	RoundStartTime = FAR_FUTURE;
 	
 	for (int i = 0; i < FogType_COUNT; i++)
