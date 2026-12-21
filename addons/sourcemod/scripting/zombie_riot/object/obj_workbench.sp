@@ -18,6 +18,7 @@ static const int g_WorkbenchRobotCosts[] =
 void ObjectWorkbench_MapStart()
 {
 	PrecacheModel(WORKBENCH_MODEL);
+	PrecacheSound("weapons/teleporter_receive.wav");
 
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Workbench");
@@ -119,13 +120,24 @@ static bool MechanistWorkbench_DrawMenu(int client, int building)
 
 		IntToString(robot, info, sizeof(info));
 		MechanistRobotBase_GetName(robot, robotName, sizeof(robotName));
-		Format(label, sizeof(label), "%s - %d scrap", robotName, g_WorkbenchRobotCosts[robot]);
+
+		bool unlocked = tier >= robot + 1;
+
+		if (unlocked)
+		{
+			Format(label, sizeof(label), "%s - %d scrap", robotName, g_WorkbenchRobotCosts[robot]);
+		}
+		else
+		{
+			Format(label, sizeof(label), "%s - %d scrap [Tier %d]", robotName, g_WorkbenchRobotCosts[robot], robot + 1);
+		}
 
 		float cooldown = Mechanist_GetSummonCooldown(client, robot);
 		if (cooldown > 0.0)
+		{
 			Format(label, sizeof(label), "%s [%.1fs]", label, cooldown);
+		}
 
-		bool unlocked = tier >= robot;
 		bool enoughScrap = scrap >= g_WorkbenchRobotCosts[robot];
 		bool underLimit = active < MechanistWorkbench_GetRobotLimit();
 
@@ -286,9 +298,8 @@ static void MechanistWorkbench_BuildRobot(int client, int building, int robot)
 	if (!Mechanist_CanSummon(client, robot))
 		return;
 
-	if (Mechanist_GetTier(client) < robot)
+	if (Mechanist_GetTier(client) < robot + 1)
 	{
-		PrintHintText(client, "Upgrade your wrench to unlock this robot.");
 		return;
 	}
 
@@ -334,6 +345,7 @@ static void MechanistWorkbench_BuildRobot(int client, int building, int robot)
 	}
 
 	Mechanist_SummonSucceeded(client, robot);
+	EmitSoundToAll("weapons/teleporter_receive.wav", entity, SNDCHAN_AUTO, 75);
 
 	char robotName[64];
 	MechanistRobotBase_GetName(robot, robotName, sizeof(robotName));
