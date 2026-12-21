@@ -61,6 +61,9 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 		{
 			//add a delay, so if you call E it doesnt do the voice menu one, though keep the voice menu one for really epic cfg nerds.
 			f_MedicCallIngore[client] = GetGameTime() + 0.5;
+
+			if (Mechanist_TryShieldFromMedicCall(client))
+				return Plugin_Handled;
 			
 			bool has_been_done = BuildingCustomCommand(client);
 			if(has_been_done)
@@ -138,6 +141,9 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 	{
 		//add a delay, so if you call E it doesnt do the voice menu one, though keep the voice menu one for really epic cfg nerds.
 		f_MedicCallIngore[client] = GetGameTime() + 0.5;
+
+		if (Mechanist_TryShieldFromMedicCall(client))
+			return Plugin_Handled;
 		
 		bool has_been_done = BuildingCustomCommand(client);
 		if(has_been_done)
@@ -370,6 +376,14 @@ public Action Command_Voicemenu(int client, const char[] command, int args)
 				if(TeutonType[client] != TEUTON_NONE)
 					return Plugin_Handled;
 #endif
+
+				#if defined ZR
+					if (f_MedicCallIngore[client] < GetGameTime() && Mechanist_TryShieldFromMedicCall(client))
+					{
+						f_MedicCallIngore[client] = GetGameTime() + 0.5;
+						return Plugin_Handled;
+					}
+				#endif
 
 				if(f_MedicCallIngore[client] < GetGameTime())
 				{

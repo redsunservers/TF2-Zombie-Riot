@@ -3577,6 +3577,9 @@ stock bool InteractKey(int client, int weapon, bool Is_Reload_Button = false, in
 
 				if (GetTeam(entity) != TFTeam_Red && !Arena_Mode())
 					return false;
+
+				if (Is_Reload_Button && MechanistRobot_Interact(client, entity))
+					return true;
 				
 				if(Object_Interact(client, weapon, entity))
 					return true;

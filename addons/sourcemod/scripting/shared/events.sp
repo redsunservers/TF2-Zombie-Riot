@@ -154,6 +154,7 @@ public void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 	NPCStats_HandlePaintedWearables();
 	Gunsaw_RoundStart();
 	Barracks_RoundStart();
+	Mechanist_RoundStart();
 	IndexFather_ResetAllStats();
 
 	for(int client=1; client<=MaxClients; client++)

@@ -90,6 +90,7 @@ void NPC_ConfigSetup()
 	ObjectRevenant_Setup();
 	ObjectTinkerGrill_MapStart();
 	ObjectVintulumBomb_MapStart();
+	ObjectWorkbench_MapStart();
 	// Buildings
 
 	// Constructs
@@ -813,6 +814,15 @@ void NPC_ConfigSetup()
 	
 	//Almina Last Hope
 	Barracks_Thorns();
+
+	//THE MECHANIST!!!
+	MechanistScoutRobot_OnMapStart_NPC();
+	MechanistSoldierRobot_OnMapStart_NPC();
+	MechanistPyroRobot_OnMapStart_NPC();
+	MechanistHeavyRobot_OnMapStart_NPC();
+	MechanistMedicRobot_OnMapStart_NPC();
+	MechanistSniperRobot_OnMapStart_NPC();
+	
 
 	// Raid Low Prio
 	TrueFusionWarrior_OnMapStart();
@@ -1659,6 +1669,7 @@ Action NpcSpecificOnTakeDamage(int victim, int &attacker, int &inflictor, float 
 #include "object/obj_revenant.sp"
 #include "object/obj_grill.sp"
 #include "object/obj_explosivebarrel.sp"
+#include "object/obj_workbench.sp"
 #include "object/construction/obj_giant_lighthouse.sp"
 #include "object/construction/obj_const_stove.sp"
 #include "object/construction/obj_const_factory.sp"
@@ -2092,6 +2103,14 @@ Action NpcSpecificOnTakeDamage(int victim, int &attacker, int &inflictor, float 
 #include "npc/ally/almina_barracks/npc_barrack_headhunter.sp"
 #include "npc/ally/almina_barracks/npc_barrack_inquisitor.sp"
 #include "npc/ally/almina_barracks/npc_barrack_lighthouse_guardian.sp"
+
+#include "npc/ally/npc_mechanist_robot_base.sp"
+#include "npc/ally/npc_mechanist_scout_robot.sp"
+#include "npc/ally/npc_mechanist_soldier_robot.sp"
+#include "npc/ally/npc_mechanist_pyro_robot.sp"
+#include "npc/ally/npc_mechanist_heavy_robot.sp"
+#include "npc/ally/npc_mechanist_medic_robot.sp"
+#include "npc/ally/npc_mechanist_sniper_robot.sp"
 
 #include "npc/ally/npc_nearl_sword.sp"
 #include "npc/ally/npc_goliath_aircraft.sp"

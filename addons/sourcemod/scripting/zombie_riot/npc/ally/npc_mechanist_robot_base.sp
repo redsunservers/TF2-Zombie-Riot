@@ -1,0 +1,1347 @@
+#pragma semicolon 1
+#pragma newdecls required
+
+//I got lazy but replace this later
+#define MECHANIST_MEDIC_UBERSAW "models/weapons/c_models/c_ubersaw/c_ubersaw.mdl"
+
+enum
+{
+	MechanistRobot_Scout = 0,
+	MechanistRobot_Soldier,
+	MechanistRobot_Pyro,
+	MechanistRobot_Heavy,
+	MechanistRobot_Medic,
+	MechanistRobot_Sniper,
+	MechanistRobot_Count
+};
+
+//Use different names than their internal ones so players don't get confused
+static const char g_MechanistRobotNames[MechanistRobot_Count][] =
+{
+	"Scout Skirmisher Unit",
+	"Soldier Rocket Unit",
+	"Pyro Close-Range Unit",
+	"Heavy Gunner Unit",
+	"Medic Support Unit",
+	"Sniper Long-Range Unit"
+};
+
+static const char g_MechanistRobotPlugins[MechanistRobot_Count][] =
+{
+	"npc_mechanist_scout_robot",
+	"npc_mechanist_soldier_robot",
+	"npc_mechanist_pyro_robot",
+	"npc_mechanist_heavy_robot",
+	"npc_mechanist_medic_robot",
+	"npc_mechanist_sniper_robot"
+};
+
+static const char g_MechanistRobotModels[MechanistRobot_Count][] =
+{
+	"models/bots/scout/bot_scout.mdl",
+	"models/bots/soldier/bot_soldier.mdl",
+	"models/bots/pyro/bot_pyro.mdl",
+	"models/bots/heavy/bot_heavy.mdl",
+	"models/bots/medic/bot_medic.mdl",
+	"models/bots/sniper/bot_sniper.mdl"
+};
+
+static const char g_MechanistWeaponModels[MechanistRobot_Count][] =
+{
+	"models/weapons/c_models/c_bat.mdl",
+	"models/weapons/c_models/c_rocketlauncher/c_rocketlauncher.mdl",
+	"models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
+	"models/weapons/c_models/c_minigun/c_minigun.mdl",
+	"models/weapons/c_models/c_medigun/c_medigun.mdl",
+	"models/weapons/c_models/c_sniperrifle/c_sniperrifle.mdl"
+};
+
+static const char g_MechanistDeathSounds[MechanistRobot_Count][] =
+{
+	"vo/mvm/norm/scout_mvm_paincrticialdeath01.mp3",
+	"vo/mvm/norm/soldier_mvm_paincrticialdeath01.mp3",
+	"vo/mvm/norm/pyro_mvm_paincrticialdeath01.mp3",
+	"vo/mvm/norm/heavy_mvm_paincrticialdeath01.mp3",
+	"vo/mvm/norm/medic_mvm_paincrticialdeath01.mp3",
+	"vo/mvm/norm/sniper_mvm_paincrticialdeath01.mp3"
+};
+
+static const char g_MechanistLoopSounds[][] =
+{
+	"",
+	"weapons/flame_thrower_loop.wav",
+	"weapons/minigun_shoot.wav",
+	"weapons/medigun_heal.wav"
+};
+
+static const char g_MechanistIdleSounds[MechanistRobot_Count][3][96] =
+{
+	{
+		"vo/mvm/norm/scout_mvm_standonthepoint01.mp3",
+		"vo/mvm/norm/scout_mvm_standonthepoint02.mp3",
+		"vo/mvm/norm/scout_mvm_standonthepoint03.mp3"
+	},
+	{
+		"vo/mvm/norm/soldier_mvm_standonthepoint01.mp3",
+		"vo/mvm/norm/soldier_mvm_standonthepoint02.mp3",
+		"vo/mvm/norm/soldier_mvm_standonthepoint03.mp3"
+	},
+	{
+		"vo/mvm/norm/pyro_mvm_jeers01.mp3",
+		"vo/mvm/norm/pyro_mvm_jeers02.mp3",
+		""
+	},
+	{
+		"vo/mvm/norm/heavy_mvm_jeers03.mp3",
+		"vo/mvm/norm/heavy_mvm_jeers04.mp3",
+		"vo/mvm/norm/heavy_mvm_jeers06.mp3"
+	},
+	{
+		"vo/mvm/norm/medic_mvm_battlecry01.mp3",
+		"vo/mvm/norm/medic_mvm_battlecry02.mp3",
+		"vo/mvm/norm/medic_mvm_battlecry03.mp3"
+	},
+	{
+		"vo/mvm/norm/sniper_mvm_battlecry01.mp3",
+		"vo/mvm/norm/sniper_mvm_battlecry02.mp3",
+		"vo/mvm/norm/sniper_mvm_battlecry03.mp3"
+	}
+};
+
+static const char g_MechanistAlertSounds[MechanistRobot_Count][3][96] =
+{
+	{
+		"vo/mvm/norm/scout_mvm_battlecry01.mp3",
+		"vo/mvm/norm/scout_mvm_battlecry02.mp3",
+		"vo/mvm/norm/scout_mvm_battlecry03.mp3"
+	},
+	{
+		"vo/mvm/norm/soldier_mvm_robot10.mp3",
+		"vo/mvm/norm/soldier_mvm_robot11.mp3",
+		"vo/mvm/norm/soldier_mvm_robot12.mp3"
+	},
+	{
+		"vo/mvm/norm/pyro_mvm_jeers01.mp3",
+		"vo/mvm/norm/pyro_mvm_jeers02.mp3",
+		""
+	},
+	{
+		"vo/mvm/norm/heavy_mvm_meleedare04.mp3",
+		"vo/mvm/norm/heavy_mvm_revenge14.mp3",
+		"vo/mvm/norm/heavy_mvm_meleedare12.mp3"
+	},
+	{
+		"vo/mvm/norm/medic_mvm_battlecry04.mp3",
+		"vo/mvm/norm/medic_mvm_battlecry05.mp3",
+		"vo/mvm/norm/medic_mvm_battlecry06.mp3"
+	},
+	{
+		"vo/mvm/norm/sniper_mvm_battlecry03.mp3",
+		"vo/mvm/norm/sniper_mvm_battlecry04.mp3",
+		"vo/mvm/norm/sniper_mvm_battlecry05.mp3"
+	}
+};
+
+static const int g_MechanistVoiceCount[MechanistRobot_Count] =
+{
+	3, 3, 2, 3, 3, 3
+};
+
+static int g_MechanistLastVoice[MAXENTITIES];
+
+// Used for weapons.
+static int g_MechanistLoopType[MAXENTITIES];
+static float g_MechanistLoopUntil[MAXENTITIES];
+
+// Movement control.
+static int g_MechanistMoveState[MAXENTITIES];
+
+// Used for the Pyro Bot.
+static int g_MechanistFlameOwnerUserId[MAXENTITIES];
+
+// Basic kit checks.
+static int g_MechanistRobotOwner[MAXENTITIES];
+static int g_MechanistRobotTier[MAXENTITIES];
+static int g_MechanistRobotKind[MAXENTITIES];
+
+// Controls bot behavior.
+static float g_MechanistRobotNextAttack[MAXENTITIES];
+static float g_MechanistRobotNextThink[MAXENTITIES];
+
+//Used for global bot control.
+static int g_MechanistOrder[MAXPLAYERS + 1];
+static int g_MechanistOrderUserId[MAXPLAYERS + 1];
+static float g_MechanistHoldPosition[MAXPLAYERS + 1][3];
+
+// Used for individual bot control.
+static bool g_MechanistRobotHasOrder[MAXENTITIES];
+static int g_MechanistRobotOrder[MAXENTITIES];
+static float g_MechanistRobotHoldPosition[MAXENTITIES][3];
+
+// Used for the Medic Bot.
+static int g_MechanistHealBeamModel;
+static float g_MechanistNextHealBeam[MAXENTITIES];
+static float g_MechanistMedicThreatUntil[MAXENTITIES];
+static int g_MechanistMedicAttacker[MAXENTITIES];
+static bool g_MechanistMedicUsingSaw[MAXENTITIES];
+
+//Fancy tracer.
+static float g_MechanistNextSniperBeam[MAXENTITIES];
+
+static void MechanistRobot_StopLoop(int entity)
+{
+	int soundType = g_MechanistLoopType[entity];
+
+	if (soundType > 0 && soundType < sizeof(g_MechanistLoopSounds))
+		StopSound(entity, SNDCHAN_STATIC, g_MechanistLoopSounds[soundType]);
+
+	g_MechanistLoopType[entity] = 0;
+	g_MechanistLoopUntil[entity] = 0.0;
+}
+
+static void MechanistRobot_PlayLoop(int entity, int soundType)
+{
+	if (g_MechanistLoopType[entity] != soundType)
+	{
+		MechanistRobot_StopLoop(entity);
+		EmitSoundToAll(g_MechanistLoopSounds[soundType], entity, SNDCHAN_STATIC, NORMAL_ZOMBIE_SOUNDLEVEL, _, 0.7);
+		g_MechanistLoopType[entity] = soundType;
+	}
+
+	g_MechanistLoopUntil[entity] = GetGameTime(entity) + 0.75;
+}
+
+//Control how different robots behave differently.
+static void MechanistRobot_AttackEffects(int entity, int kind)
+{
+	CClotBody npc = view_as<CClotBody>(entity);
+
+	if (kind == MechanistRobot_Heavy)
+	{
+		npc.AddGesture("ACT_MP_ATTACK_STAND_PRIMARY", false);
+		MechanistRobot_PlayLoop(entity, 2);
+		return;
+	}
+
+	if (kind == MechanistRobot_Scout)
+	{
+		npc.AddGesture("ACT_MP_ATTACK_STAND_MELEE");
+		EmitSoundToAll("weapons/bat_hit.wav", entity, SNDCHAN_WEAPON);
+	}
+	else
+	{
+		npc.AddGesture("ACT_MP_ATTACK_STAND_PRIMARY");
+
+		switch (kind)
+		{
+			case MechanistRobot_Soldier:
+				EmitSoundToAll("weapons/rocket_shoot.wav", entity, SNDCHAN_WEAPON);
+
+			case MechanistRobot_Pyro:
+				MechanistRobot_PlayLoop(entity, 1);
+
+			case MechanistRobot_Heavy:
+				MechanistRobot_PlayLoop(entity, 2);
+
+			case MechanistRobot_Medic:
+				EmitSoundToAll("weapons/shotgun_shoot.wav", entity, SNDCHAN_WEAPON);
+
+			case MechanistRobot_Sniper:
+				EmitSoundToAll("weapons/sniper_rifle_classic_shoot.wav", entity, SNDCHAN_WEAPON);
+		}
+	}
+}
+
+//Custom movement for robots.
+static void MechanistRobot_SetMoving(int entity, bool moving)
+{
+	CClotBody npc = view_as<CClotBody>(entity);
+	int state = moving ? 1 : 0;
+
+	if (g_MechanistMoveState[entity] != state)
+	{
+		g_MechanistMoveState[entity] = state;
+		npc.m_bisWalking = moving;
+
+		int kind = g_MechanistRobotKind[entity];
+
+		if (moving)
+		{
+			if (kind == MechanistRobot_Scout)
+				npc.SetActivity("ACT_MP_RUN_MELEE");
+			else if (kind == MechanistRobot_Medic)
+				npc.SetActivity(g_MechanistMedicUsingSaw[entity] ? "ACT_MP_RUN_MELEE" : "ACT_MP_RUN_SECONDARY");
+			else
+				npc.SetActivity("ACT_MP_RUN_PRIMARY");
+		}
+		else
+		{
+			if (kind == MechanistRobot_Scout)
+				npc.SetActivity("ACT_MP_STAND_MELEE");
+			else if (kind == MechanistRobot_Medic)
+				npc.SetActivity(g_MechanistMedicUsingSaw[entity] ? "ACT_MP_STAND_MELEE" : "ACT_MP_STAND_SECONDARY");
+			else if (kind == MechanistRobot_Heavy)
+				npc.SetActivity("ACT_MP_DEPLOYED_PRIMARY");
+			else
+				npc.SetActivity("ACT_MP_STAND_PRIMARY");
+
+			npc.SetPlaybackRate(1.0, true);
+		}
+	}
+
+	if (moving)
+		npc.StartPathing();
+	else
+		npc.StopPathing();
+}
+
+static void MechanistRobot_PlayIdleVoice(int entity)
+{
+	CClotBody npc = view_as<CClotBody>(entity);
+	float gameTime = GetGameTime(entity);
+
+	if (npc.m_flNextIdleSound > gameTime)
+		return;
+
+	int kind = g_MechanistRobotKind[entity];
+	if (kind < 0 || kind >= MechanistRobot_Count)
+		return;
+
+	int count = g_MechanistVoiceCount[kind];
+	int last = g_MechanistLastVoice[entity];
+	int choice;
+
+	if (last >= 0 && last < count)
+	{
+		choice = GetRandomInt(0, count - 2);
+
+		if (choice >= last)
+			choice++;
+	}
+	else
+	{
+		choice = GetRandomInt(0, count - 1);
+	}
+
+	g_MechanistLastVoice[entity] = choice;
+
+	if (IsValidEnemy(entity, npc.m_iTarget))
+	{
+		EmitSoundToAll(g_MechanistAlertSounds[kind][choice], entity, SNDCHAN_VOICE, NORMAL_ZOMBIE_SOUNDLEVEL, _, NORMAL_ZOMBIE_VOLUME);
+		npc.m_flNextIdleSound = gameTime + GetRandomFloat(12.0, 24.0);
+	}
+	else
+	{
+		EmitSoundToAll(g_MechanistIdleSounds[kind][choice], entity, SNDCHAN_VOICE, NORMAL_ZOMBIE_SOUNDLEVEL, _, NORMAL_ZOMBIE_VOLUME);
+		npc.m_flNextIdleSound = gameTime + GetRandomFloat(24.0, 48.0);
+	}
+}
+
+static void MechanistRobot_FireFlame(int entity, int owner, float targetPos[3], float damage)
+{
+	float start[3], direction[3], angles[3];
+	GetAbsOrigin(entity, start);
+	start[2] += 54.0;
+
+	MakeVectorFromPoints(start, targetPos, direction);
+	GetVectorAngles(direction, angles);
+
+	int projectile = Wand_Projectile_Spawn(entity, 1000.0, 0.6, damage, -1, -1, "m_brazier_flame", angles, true, start);
+
+	if (projectile <= MaxClients || !IsValidEntity(projectile))
+		return;
+
+	g_MechanistFlameOwnerUserId[projectile] = IsValidClient(owner) ? GetClientUserId(owner) : 0;
+	WandProjectile_ApplyFunctionToEntity(projectile, MechanistRobot_FlameTouch);
+}
+
+public void MechanistRobot_FlameTouch(int projectile, int target)
+{
+	if (!IsValidEntity(projectile))
+		return;
+
+	// Let friendly entities pass through rather than consuming the flame.
+	if (target > 0 && target < MAXENTITIES && IsValidEntity(target) && GetTeam(target) == GetTeam(projectile))
+		return;
+
+	int owner = GetClientOfUserId(g_MechanistFlameOwnerUserId[projectile]);
+	int robot = GetEntPropEnt(projectile, Prop_Send, "m_hOwnerEntity");
+	int attacker = IsValidClient(owner) ? owner : robot;
+
+	if (target > 0 && target < MAXENTITIES && IsValidEntity(target) && IsValidEntity(attacker) && IsValidEnemy(projectile, target))
+	{
+		float damage = f_WandDamage[projectile];
+
+		SDKHooks_TakeDamage(target, projectile, attacker, damage, DMG_BURN | DMG_PREVENT_PHYSICS_FORCE);
+
+		if (IsValidEntity(target) && IsEntityAlive(target))
+			NPC_Ignite(target, attacker, 4.0, -1, damage * (5.0 / 28.0));
+	}
+
+	int particle = EntRefToEntIndex(i_WandParticle[projectile]);
+
+	if (particle > MaxClients && IsValidEntity(particle))
+		RemoveEntity(particle);
+
+	RemoveEntity(projectile);
+}
+
+//DIFFERENT VALUES FOR DIFFERENT ROBOTS, THE ORDER IS ALWAYS
+//SCOUT || SOLDIER || PYRO || HEAVY || MEDIC || SNIPER
+static const int g_MechanistRobotHealth[MechanistRobot_Count] =
+{
+	250, 450, 350, 700, 350, 300
+};
+
+static const float g_MechanistRobotSpeed[MechanistRobot_Count] =
+{
+	300.0, 220.0, 230.0, 180.0, 220.0, 210.0
+};
+
+static const float g_MechanistRobotDamage[MechanistRobot_Count] =
+{
+	250.0, 500.0, 250.0, 300.0, 25.0, 5000.0
+};
+
+static const float g_MechanistRobotRange[MechanistRobot_Count] =
+{
+	120.0, 900.0, 150.0, 850.0, 700.0, 1600.0
+};
+
+static const float g_MechanistRobotAttackDelay[MechanistRobot_Count] =
+{
+	0.65, 1.45, 0.45, 0.30, 1.0, 2.0
+};
+
+enum
+{
+	MechanistOrder_Aggressive = 0,
+	MechanistOrder_Defend,
+	MechanistOrder_Hold
+};
+
+void MechanistRobotBase_ResetOrders()
+{
+	Zero(g_MechanistOrder);
+	Zero(g_MechanistOrderUserId);
+
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		g_MechanistHoldPosition[client][0] = 0.0;
+		g_MechanistHoldPosition[client][1] = 0.0;
+		g_MechanistHoldPosition[client][2] = 0.0;
+	}
+}
+
+static void MechanistRobotBase_EnsureOrderOwner(int client)
+{
+	int userid = GetClientUserId(client);
+
+	if (g_MechanistOrderUserId[client] == userid)
+		return;
+
+	g_MechanistOrderUserId[client] = userid;
+	g_MechanistOrder[client] = MechanistOrder_Aggressive;
+	g_MechanistHoldPosition[client][0] = 0.0;
+	g_MechanistHoldPosition[client][1] = 0.0;
+	g_MechanistHoldPosition[client][2] = 0.0;
+}
+
+bool MechanistRobotBase_IsOwnedRobot(int client, int entity)
+{
+	if (!IsValidClient(client) || entity <= MaxClients || entity >= MAXENTITIES || !IsValidEntity(entity) || !IsEntityAlive(entity) || g_MechanistRobotOwner[entity] != GetClientUserId(client) || GetTeam(entity) != GetTeam(client))
+		return false;
+
+	char plugin[64];
+	NPC_GetPluginById(i_NpcInternalId[entity], plugin, sizeof(plugin));
+	return StrContains(plugin, "npc_mechanist_", false) == 0;
+}
+
+void MechanistRobotBase_SetOrder(int client, int order)
+{
+	if (!IsValidClient(client))
+		return;
+
+	MechanistRobotBase_EnsureOrderOwner(client);
+	g_MechanistOrder[client] = order;
+	MechanistRobotBase_ClearIndividualOrders(client);
+}
+
+bool MechanistRobotBase_SetHoldPosition(int client)
+{
+	if (!IsValidClient(client))
+		return false;
+
+	float position[3];
+
+	if (!MechanistRobotBase_TraceHoldPosition(client, position))
+		return false;
+
+	MechanistRobotBase_EnsureOrderOwner(client);
+	g_MechanistHoldPosition[client] = position;
+	g_MechanistOrder[client] = MechanistOrder_Hold;
+	MechanistRobotBase_ClearIndividualOrders(client);
+
+	CreateParticle("ping_circle", position, NULL_VECTOR);
+	return true;
+}
+
+static void MechanistRobotBase_ClearIndividualOrders(int client)
+{
+	for (int entity = MaxClients + 1; entity < MAXENTITIES; entity++)
+	{
+		if (MechanistRobotBase_IsOwnedRobot(client, entity))
+			g_MechanistRobotHasOrder[entity] = false;
+	}
+}
+
+static bool MechanistRobotBase_TraceHoldPosition(int client, float position[3])
+{
+	float start[3], angles[3], normal[3];
+	GetClientEyePosition(client, start);
+	GetClientEyeAngles(client, angles);
+
+	Handle trace = TR_TraceRayFilterEx(start, angles, MASK_NPCSOLID_BRUSHONLY, RayType_Infinite, HitOnlyWorld, client);
+
+	bool hit = TR_DidHit(trace);
+
+	if (hit)
+	{
+		TR_GetEndPosition(position, trace);
+		TR_GetPlaneNormal(trace, normal);
+	}
+
+	delete trace;
+
+	if (!hit || normal[2] < 0.5)
+	{
+		PrintHintText(client, "Aim at the ground to set a guard position.");
+		return false;
+	}
+
+	return true;
+}
+
+bool MechanistRobot_Interact(int client, int entity)
+{
+	if (!IsValidClient(client) || !IsPlayerAlive(client) || entity <= MaxClients || entity >= MAXENTITIES || !IsValidEntity(entity))
+		return false;
+
+	char plugin[64];
+	NPC_GetPluginById(i_NpcInternalId[entity], plugin, sizeof(plugin));
+
+	if (StrContains(plugin, "npc_mechanist_", false) != 0)
+		return false;
+
+	if (!MechanistRobotBase_IsOwnedRobot(client, entity))
+	{
+		PrintHintText(client, "This robot belongs to another Mechanist.");
+		return true;
+	}
+
+	MechanistRobot_OpenCommandMenu(client, entity);
+	return true;
+}
+
+//Have another menu in-case you wanna reposition your robots separately, ie. the sniper bot.
+static void MechanistRobot_OpenCommandMenu(int client, int entity)
+{
+	if (!MechanistRobotBase_IsOwnedRobot(client, entity))
+		return;
+
+	int kind = g_MechanistRobotKind[entity];
+
+	if (kind < 0 || kind >= MechanistRobot_Count)
+		return;
+
+	Menu menu = new Menu(MechanistRobot_CommandMenuHandler);
+
+	char name[64], info[32];
+	MechanistRobotBase_GetName(kind, name, sizeof(name));
+	menu.SetTitle("%s - Commands", name);
+
+	int reference = EntIndexToEntRef(entity);
+
+	Format(info, sizeof(info), "a:%d", reference);
+	menu.AddItem(info, "Aggressive");
+
+	Format(info, sizeof(info), "d:%d", reference);
+	menu.AddItem(info, "Defend me");
+
+	Format(info, sizeof(info), "h:%d", reference);
+	menu.AddItem(info, "Hold aimed-at position");
+
+	Format(info, sizeof(info), "s:%d", reference);
+	menu.AddItem(info, "Sacrifice robot");
+
+	menu.ExitButton = true;
+
+	if (!menu.Display(client, 20))
+		delete menu;
+}
+
+public int MechanistRobot_CommandMenuHandler(Menu menu, MenuAction action, int client, int item)
+{
+	if (action == MenuAction_Select)
+	{
+		char info[32];
+		menu.GetItem(item, info, sizeof(info));
+
+		int entity = EntRefToEntIndex(StringToInt(info[2]));
+
+		if (!IsValidClient(client) || !IsPlayerAlive(client) || !MechanistRobotBase_IsOwnedRobot(client, entity))
+		{
+			if (IsValidClient(client))
+				PrintHintText(client, "That robot is no longer available.");
+
+			return 0;
+		}
+
+		switch (info[0])
+		{
+			case 'a':
+			{
+				g_MechanistRobotOrder[entity] = MechanistOrder_Aggressive;
+				g_MechanistRobotHasOrder[entity] = true;
+				PrintHintText(client, "Robots, ATTACK!");
+			}
+
+			case 'd':
+			{
+				g_MechanistRobotOrder[entity] = MechanistOrder_Defend;
+				g_MechanistRobotHasOrder[entity] = true;
+				PrintHintText(client, "Robots, PROTECT ME!");
+			}
+
+			case 'h':
+			{
+				float position[3];
+
+				if (MechanistRobotBase_TraceHoldPosition(client, position))
+				{
+					g_MechanistRobotHoldPosition[entity] = position;
+					g_MechanistRobotOrder[entity] = MechanistOrder_Hold;
+					g_MechanistRobotHasOrder[entity] = true;
+					CreateParticle("ping_circle", position, NULL_VECTOR);
+					PrintHintText(client, "Robots, STAND GUARD!");
+				}
+			}
+
+			case 's':
+			{
+				SmiteNpcToDeath(entity);
+				PrintHintText(client, "Robot sacrificed.");
+			}
+		}
+	}
+	else if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+
+	return 0;
+}
+
+void MechanistRobotBase_GetName(int kind, char[] buffer, int maxlen)
+{
+	strcopy(buffer, maxlen, g_MechanistRobotNames[kind]);
+}
+
+void MechanistRobotBase_GetPlugin(int kind, char[] buffer, int maxlen)
+{
+	strcopy(buffer, maxlen, g_MechanistRobotPlugins[kind]);
+}
+
+//Precache stuffs.
+void MechanistRobotBase_Precache(int kind)
+{
+	if (kind < 0 || kind >= MechanistRobot_Count)
+		return;
+
+	PrecacheModel(g_MechanistRobotModels[kind]);
+	PrecacheModel(g_MechanistWeaponModels[kind]);
+	PrecacheModel(MECHANIST_MEDIC_UBERSAW);
+	PrecacheSound(g_MechanistDeathSounds[kind]);
+	PrecacheSound("weapons/ubersaw_hit1.wav");
+
+	for (int i = 0; i < g_MechanistVoiceCount[kind]; i++)
+	{
+		PrecacheSound(g_MechanistIdleSounds[kind][i]);
+		PrecacheSound(g_MechanistAlertSounds[kind][i]);
+	}
+
+	PrecacheSound("weapons/bat_hit.wav");
+	PrecacheSound("weapons/rocket_shoot.wav");
+	PrecacheSound("weapons/shotgun_shoot.wav");
+	PrecacheSound("weapons/sniper_rifle_classic_shoot.wav");
+	PrecacheSound("weapons/flame_thrower_loop.wav");
+	PrecacheSound("weapons/minigun_shoot.wav");
+	PrecacheSound("weapons/medigun_heal.wav");
+
+	g_MechanistHealBeamModel = PrecacheModel("sprites/laserbeam.vmt");
+}
+
+any MechanistRobotBase_Spawn(int client, float vecPos[3], float vecAng[3], int team, const char[] tierData, int kind)
+{
+	if (kind < 0 || kind >= MechanistRobot_Count)
+		return -1;
+
+	int tier = StringToInt(tierData);
+
+	if (tier < 0)
+		tier = 0;
+
+	if (tier > MECHANIST_MAX_TIER)
+		tier = MECHANIST_MAX_TIER;
+
+	int maxHealth = RoundToNearest(float(g_MechanistRobotHealth[kind]) * (1.0 + 0.5 * float(tier)));
+
+	char health[16];
+	IntToString(maxHealth, health, sizeof(health));
+
+	CClotBody npc = view_as<CClotBody>(CClotBody(vecPos, vecAng, g_MechanistRobotModels[kind], "1.0", health, team));
+
+	g_MechanistRobotOwner[npc.index] = IsValidClient(client) ? GetClientUserId(client) : 0;
+	g_MechanistRobotTier[npc.index] = tier;
+	g_MechanistRobotKind[npc.index] = kind;
+	g_MechanistRobotNextAttack[npc.index] = 0.0;
+	g_MechanistRobotNextThink[npc.index] = 0.0;
+	g_MechanistNextHealBeam[npc.index] = 0.0;
+	g_MechanistLastVoice[npc.index] = -1;
+	g_MechanistMedicAttacker[npc.index] = INVALID_ENT_REFERENCE;
+	g_MechanistMedicThreatUntil[npc.index] = 0.0;
+	g_MechanistMedicUsingSaw[npc.index] = false;
+	g_MechanistNextSniperBeam[npc.index] = 0.0;
+	g_MechanistRobotHasOrder[npc.index] = false;
+
+	if (kind == MechanistRobot_Medic)
+		func_NPCOnTakeDamage[npc.index] = MechanistRobot_MedicOnTakeDamage;
+
+	npc.m_iBleedType = BLEEDTYPE_METAL;
+	npc.m_iStepNoiseType = STEPSOUND_GIANT;
+	npc.m_iNpcStepVariation = STEPTYPE_NORMAL;
+	npc.m_flSpeed = g_MechanistRobotSpeed[kind];
+	npc.m_flNextThinkTime = 0.0;
+	npc.m_flNextDelayTime = 0.0;
+
+	func_NPCThink[npc.index] = MechanistRobotBase_Think;
+	func_NPCDeath[npc.index] = MechanistRobotBase_Death;
+
+	g_MechanistLoopType[npc.index] = 0;
+	g_MechanistLoopUntil[npc.index] = 0.0;
+
+	npc.m_iStepNoiseType = STEPSOUND_NORMAL;
+	npc.m_iNpcStepVariation = STEPTYPE_ROBOT;
+	npc.m_iWearable1 = npc.EquipItem("head", g_MechanistWeaponModels[kind]);
+
+	g_MechanistMoveState[npc.index] = -1;
+	npc.m_flNextIdleSound = GetGameTime(npc.index) + GetRandomFloat(4.0, 10.0);
+	MechanistRobot_SetMoving(npc.index, true);
+	return npc.index;
+}
+
+int MechanistRobotBase_CountOwned(int client)
+{
+	if (!IsValidClient(client))
+		return MECHANIST_ROBOT_LIMIT;
+
+	int userid = GetClientUserId(client);
+	int count;
+
+	for (int entity = MaxClients + 1; entity < MAXENTITIES; entity++)
+	{
+		if (IsValidEntity(entity) && g_MechanistRobotOwner[entity] == userid && IsEntityAlive(entity))
+			count++;
+	}
+
+	return count;
+}
+
+void MechanistRobotBase_Think(int entity)
+{
+	CClotBody npc = view_as<CClotBody>(entity);
+	float gameTime = GetGameTime(entity);
+
+	if (g_MechanistLoopType[entity] && g_MechanistLoopUntil[entity] <= gameTime)
+		MechanistRobot_StopLoop(entity);
+
+	if (npc.m_flNextDelayTime > gameTime)
+		return;
+
+	npc.m_flNextDelayTime = gameTime + DEFAULT_UPDATE_DELAY_FLOAT;
+	npc.Update();
+
+	if (g_MechanistRobotNextThink[entity] > gameTime)
+		return;
+
+	g_MechanistRobotNextThink[entity] = gameTime + 0.1;
+	MechanistRobot_PlayIdleVoice(entity);
+
+	if (npc.m_flNextThinkTime > gameTime)
+		return;
+
+	npc.m_flNextThinkTime = gameTime + 0.1;
+
+	int owner = GetClientOfUserId(g_MechanistRobotOwner[entity]);
+
+	if (g_MechanistRobotKind[entity] == MechanistRobot_Medic && MechanistRobot_MedicDefend(entity, owner))
+		return;
+
+	int order = MechanistOrder_Aggressive;
+	float anchor[3];
+	float selfPos[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", selfPos);
+
+	if (IsValidClient(owner))
+	{
+		MechanistRobotBase_EnsureOrderOwner(owner);
+		order = g_MechanistRobotHasOrder[entity] ? g_MechanistRobotOrder[entity] : g_MechanistOrder[owner];
+
+		if (order == MechanistOrder_Defend)
+		{
+			if (!IsPlayerAlive(owner))
+			{
+				npc.m_iTarget = 0;
+				MechanistRobot_SetMoving(entity, false);
+				return;
+			}
+
+			GetEntPropVector(owner, Prop_Data, "m_vecAbsOrigin", anchor);
+		}
+		else if (order == MechanistOrder_Hold)
+		{
+			if (g_MechanistRobotHasOrder[entity])
+				anchor = g_MechanistRobotHoldPosition[entity];
+			else
+				anchor = g_MechanistHoldPosition[owner];
+		}
+	}
+
+	if (order != MechanistOrder_Aggressive)
+	{
+		float returnDistance = order == MechanistOrder_Hold ? 96.0 : 300.0;
+
+		if (GetVectorDistance(selfPos, anchor, true) > returnDistance * returnDistance)
+		{
+			npc.m_iTarget = 0;
+			npc.SetGoalVector(anchor);
+			MechanistRobot_SetMoving(entity, true);
+			return;
+		}
+
+		if (IsValidEnemy(entity, npc.m_iTarget))
+		{
+			float enemyPos[3];
+			GetEntPropVector(npc.m_iTarget, Prop_Data, "m_vecAbsOrigin", enemyPos);
+
+			if (GetVectorDistance(enemyPos, anchor, true) > 700.0 * 700.0)
+				npc.m_iTarget = 0;
+		}
+	}
+
+	int kind = g_MechanistRobotKind[entity];
+
+	if (kind == MechanistRobot_Medic)
+	{
+		npc.m_iTarget = 0;
+		MechanistRobotBase_MedicThink(entity, owner, order, anchor);
+		return;
+	}
+
+	if (npc.m_iTarget <= 0 || !IsValidEnemy(entity, npc.m_iTarget))
+	{
+		if (order == MechanistOrder_Aggressive)
+			npc.m_iTarget = GetClosestTarget(entity);
+		else
+			npc.m_iTarget = GetClosestTarget(entity, false, 700.0, false, false, -1, anchor, false, 700.0, false, true);
+	}
+
+	if (!IsValidEnemy(entity, npc.m_iTarget))
+	{
+		npc.m_iTarget = 0;
+
+		if (order == MechanistOrder_Defend && GetVectorDistance(selfPos, anchor, true) > 180.0 * 180.0)
+		{
+			npc.SetGoalVector(anchor);
+			MechanistRobot_SetMoving(entity, true);
+		}
+		else
+		{
+			MechanistRobot_SetMoving(entity, false);
+		}
+
+		return;
+	}
+
+	float targetPos[3], center[3];
+	WorldSpaceCenter(npc.m_iTarget, targetPos);
+	WorldSpaceCenter(entity, center);
+
+	float distance = GetVectorDistance(targetPos, center, true);
+	float range = g_MechanistRobotRange[kind];
+
+	if (distance > range * range)
+	{
+		if (order == MechanistOrder_Hold)
+		{
+			MechanistRobot_SetMoving(entity, false);
+		}
+		else
+		{
+			npc.SetGoalEntity(npc.m_iTarget);
+			MechanistRobot_SetMoving(entity, true);
+		}
+
+		return;
+	}
+
+	if (!Can_I_See_Enemy_Only(entity, npc.m_iTarget))
+	{
+		if (g_MechanistLoopType[entity] == 2)
+			MechanistRobot_StopLoop(entity);
+
+		if (order == MechanistOrder_Hold)
+		{
+			MechanistRobot_SetMoving(entity, false);
+		}
+		else
+		{
+			npc.SetGoalEntity(npc.m_iTarget);
+			MechanistRobot_SetMoving(entity, true);
+		}
+
+		return;
+	}
+
+	MechanistRobot_SetMoving(entity, false);
+	npc.FaceTowards(targetPos, 10000.0);
+	
+	//Facy tracer.
+	if (kind == MechanistRobot_Sniper)
+		MechanistRobot_DrawSniperLaser(entity, npc.m_iTarget);
+
+	if (g_MechanistRobotNextAttack[entity] > gameTime)
+		return;
+
+	g_MechanistRobotNextAttack[entity] = gameTime + g_MechanistRobotAttackDelay[kind];
+
+	float multiplier = 1.0 + (0.15 * g_MechanistRobotTier[entity]);
+
+	if (IsValidClient(owner))
+		multiplier = Mechanist_GetDamageMultiplier(owner);
+
+	float damage = g_MechanistRobotDamage[kind] * multiplier;
+
+	MechanistRobot_AttackEffects(entity, kind);
+
+	if (kind == MechanistRobot_Soldier)
+	{
+		npc.FireRocket(targetPos, damage, 1100.0, _, _, _, _, IsValidClient(owner) ? owner : INVALID_ENT_REFERENCE);
+	}
+	else if (kind == MechanistRobot_Pyro)
+	{
+		MechanistRobot_FireFlame(entity, owner, targetPos, damage);
+	}
+	else
+	{
+		int damageType = kind == MechanistRobot_Scout ? DMG_CLUB : DMG_BULLET;
+		SDKHooks_TakeDamage(npc.m_iTarget, entity, IsValidClient(owner) ? owner : entity, damage, damageType);
+	}
+}
+
+//We need to have the Medic bot be a little smarter otherwise he will get diddled.
+static void MechanistRobotBase_MedicThink(int entity, int owner, int order, const float anchor[3])
+{
+	CClotBody npc = view_as<CClotBody>(entity);
+
+	if (!IsValidClient(owner))
+	{
+		MechanistRobot_SetMoving(entity, false);
+		return;
+	}
+
+	if (MechanistRobot_MedicRevive(entity, order, anchor))
+		return;
+
+	float selfPos[3];
+	WorldSpaceCenter(entity, selfPos);
+
+	int target = -1;
+	float lowestFraction = 2.0;
+
+	for (int other = 1; other < MAXENTITIES; other++)
+	{
+		if (other == entity)
+			continue;
+
+		if (other <= MaxClients)
+		{
+			if (!IsValidClient(other) || !IsPlayerAlive(other) || dieingstate[other] > 0 || GetTeam(other) != GetTeam(entity))
+				continue;
+		}
+		else if (!MechanistRobotBase_IsOwnedRobot(owner, other))
+		{
+			continue;
+		}
+
+		int health = GetEntProp(other, Prop_Data, "m_iHealth");
+		int maxHealth = ReturnEntityMaxHealth(other);
+
+		if (maxHealth <= 0 || health >= maxHealth)
+			continue;
+
+		float targetPos[3];
+		WorldSpaceCenter(other, targetPos);
+
+		if (order == MechanistOrder_Defend)
+		{
+			float targetOrigin[3];
+			GetEntPropVector(other, Prop_Data, "m_vecAbsOrigin", targetOrigin);
+
+			if (GetVectorDistance(targetOrigin, anchor, true) > 250.0 * 250.0)
+				continue;
+		}
+		else if (order == MechanistOrder_Hold)
+		{
+			if (GetVectorDistance(selfPos, targetPos, true) > 250.0 * 250.0 || !Can_I_See_Enemy_Only(entity, other))
+				continue;
+		}
+
+		float fraction = float(health) / float(maxHealth);
+
+		if (fraction < lowestFraction)
+		{
+			lowestFraction = fraction;
+			target = other;
+		}
+	}
+
+	if (target == -1)
+	{
+		if (g_MechanistLoopType[entity] == 3)
+			MechanistRobot_StopLoop(entity);
+
+		if (order != MechanistOrder_Hold && IsPlayerAlive(owner))
+		{
+			float ownerPos[3];
+			GetEntPropVector(owner, Prop_Data, "m_vecAbsOrigin", ownerPos);
+
+			float origin[3];
+			GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", origin);
+
+			if (GetVectorDistance(origin, ownerPos, true) > 180.0 * 180.0)
+			{
+				npc.SetGoalEntity(owner);
+				MechanistRobot_SetMoving(entity, true);
+				return;
+			}
+		}
+
+		MechanistRobot_SetMoving(entity, false);
+		return;
+	}
+
+	float targetPos[3];
+	WorldSpaceCenter(target, targetPos);
+
+	if (GetVectorDistance(selfPos, targetPos, true) > 250.0 * 250.0 || !Can_I_See_Enemy_Only(entity, target))
+	{
+		if (g_MechanistLoopType[entity] == 3)
+			MechanistRobot_StopLoop(entity);
+
+		if (order != MechanistOrder_Hold)
+		{
+			npc.SetGoalEntity(target);
+			MechanistRobot_SetMoving(entity, true);
+		}
+		else
+		{
+			MechanistRobot_SetMoving(entity, false);
+		}
+
+		return;
+	}
+
+	MechanistRobot_SetMoving(entity, false);
+	npc.FaceTowards(targetPos, 2000.0);
+	MechanistRobot_PlayLoop(entity, 3);
+	MechanistRobot_DrawHealBeam(entity, target);
+
+	float gameTime = GetGameTime(entity);
+
+	if (g_MechanistRobotNextAttack[entity] <= gameTime)
+	{
+		g_MechanistRobotNextAttack[entity] = gameTime + 1.0;
+		npc.AddGesture("ACT_MP_ATTACK_STAND_SECONDARY", false);
+		HealEntityGlobal(entity, target, 75.0, 1.0, 0.0);
+	}
+}
+
+static void MechanistRobot_DrawHealBeam(int entity, int target)
+{
+	float gameTime = GetGameTime(entity);
+
+	if (g_MechanistNextHealBeam[entity] > gameTime)
+		return;
+
+	g_MechanistNextHealBeam[entity] = gameTime + 0.2;
+
+	float start[3], end[3];
+	WorldSpaceCenter(entity, start);
+	WorldSpaceCenter(target, end);
+
+	int color[4] = {100, 255, 150, 255};
+
+	TE_SetupBeamPoints(start, end, g_MechanistHealBeamModel, 0, 0, 0, 0.25, 3.0, 3.0, 0, 1.0, color, 0);
+	TE_SendToAll();
+}
+
+//Let him defend himself if enemies attack him.
+public Action MechanistRobot_MedicOnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	if (damage > 0.0 && attacker > 0 && IsValidEntity(attacker) && IsValidEnemy(victim, attacker))
+	{
+		g_MechanistMedicAttacker[victim] = EntIndexToEntRef(attacker);
+		g_MechanistMedicThreatUntil[victim] = GetGameTime() + 3.0;
+	}
+
+	return Plugin_Continue;
+}
+
+static void MechanistRobot_MedicSetSaw(int entity, bool useSaw)
+{
+	if (g_MechanistMedicUsingSaw[entity] == useSaw)
+		return;
+
+	CClotBody npc = view_as<CClotBody>(entity);
+	g_MechanistMedicUsingSaw[entity] = useSaw;
+
+	if (IsValidEntity(npc.m_iWearable1))
+	{
+		if (useSaw)
+			SetEntityModel(npc.m_iWearable1, MECHANIST_MEDIC_UBERSAW);
+		else
+			SetEntityModel(npc.m_iWearable1, g_MechanistWeaponModels[MechanistRobot_Medic]);
+	}
+
+	g_MechanistMoveState[entity] = -1;
+}
+
+static bool MechanistRobot_MedicDefend(int entity, int owner)
+{
+	int attacker = EntRefToEntIndex(g_MechanistMedicAttacker[entity]);
+
+	if (g_MechanistMedicThreatUntil[entity] <= GetGameTime() || attacker <= 0 || !IsValidEntity(attacker) || !IsValidEnemy(entity, attacker))
+	{
+		MechanistRobot_MedicSetSaw(entity, false);
+		return false;
+	}
+
+	float selfPos[3], enemyPos[3];
+	WorldSpaceCenter(entity, selfPos);
+	WorldSpaceCenter(attacker, enemyPos);
+
+	if (GetVectorDistance(selfPos, enemyPos, true) > 120.0 * 120.0 || !Can_I_See_Enemy_Only(entity, attacker))
+	{
+		MechanistRobot_MedicSetSaw(entity, false);
+		return false;
+	}
+
+	CClotBody npc = view_as<CClotBody>(entity);
+	MechanistRobot_MedicSetSaw(entity, true);
+
+	if (g_MechanistLoopType[entity] == 3)
+		MechanistRobot_StopLoop(entity);
+
+	MechanistRobot_SetMoving(entity, false);
+	npc.FaceTowards(enemyPos, 10000.0);
+
+	float now = GetGameTime();
+
+	if (g_MechanistRobotNextAttack[entity] > now)
+		return true;
+
+	g_MechanistRobotNextAttack[entity] = now + 0.8;
+
+	float multiplier = 1.0 + 0.15 * float(g_MechanistRobotTier[entity]);
+
+	if (IsValidClient(owner))
+		multiplier = Mechanist_GetDamageMultiplier(owner);
+
+	npc.AddGesture("ACT_MP_ATTACK_STAND_MELEE");
+	EmitSoundToAll("weapons/ubersaw_hit1.wav", entity, SNDCHAN_WEAPON);
+	SDKHooks_TakeDamage(attacker, entity, IsValidClient(owner) ? owner : entity, 50.0 * multiplier, DMG_CLUB);
+
+	//Give him a lil bit of knockback
+	if (IsValidEntity(attacker) && IsEntityAlive(attacker))
+		Custom_Knockback(entity, attacker, 250.0, true);
+
+	return true;
+}
+
+//Let him revive players! He's a medic bot for a reason!
+static bool MechanistRobot_MedicRevive(int entity, int order, const float anchor[3])
+{
+	CClotBody npc = view_as<CClotBody>(entity);
+	float selfPos[3];
+	WorldSpaceCenter(entity, selfPos);
+
+	int target = 0;
+	float closest = 0.0;
+
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsValidClient(client) || !IsPlayerAlive(client) || GetTeam(client) != GetTeam(entity))
+			continue;
+
+		if (dieingstate[client] <= 0 || TeutonType[client] != TEUTON_NONE || b_LeftForDead[client])
+			continue;
+
+		float targetPos[3];
+		WorldSpaceCenter(client, targetPos);
+
+		if (order == MechanistOrder_Defend)
+		{
+			float origin[3];
+			GetEntPropVector(client, Prop_Data, "m_vecAbsOrigin", origin);
+
+			if (GetVectorDistance(origin, anchor, true) > 250.0 * 250.0)
+				continue;
+		}
+
+		float distance = GetVectorDistance(selfPos, targetPos, true);
+
+		if (order == MechanistOrder_Hold && (distance > 70.0 * 70.0 || !Can_I_See_Enemy_Only(entity, client)))
+			continue;
+
+		if (!target || distance < closest)
+		{
+			target = client;
+			closest = distance;
+		}
+	}
+
+	if (!target)
+		return false;
+
+	float targetPos[3];
+	WorldSpaceCenter(target, targetPos);
+
+	if (closest > 70.0 * 70.0 || !Can_I_See_Enemy_Only(entity, target))
+	{
+		if (g_MechanistLoopType[entity] == 3)
+			MechanistRobot_StopLoop(entity);
+
+		npc.SetGoalEntity(target);
+		MechanistRobot_SetMoving(entity, true);
+		return true;
+	}
+
+	MechanistRobot_SetMoving(entity, false);
+	npc.FaceTowards(targetPos, 2000.0);
+	MechanistRobot_PlayLoop(entity, 3);
+	MechanistRobot_DrawHealBeam(entity, target);
+
+	ReviveClientFromOrToEntity(target, entity);
+	return true;
+}
+
+//Fancy tracer.
+static void MechanistRobot_DrawSniperLaser(int entity, int target)
+{
+	float now = GetGameTime();
+
+	if (g_MechanistNextSniperBeam[entity] > now)
+		return;
+
+	CClotBody npc = view_as<CClotBody>(entity);
+	int rifle = npc.m_iWearable1;
+
+	if (rifle <= MaxClients || !IsValidEntity(rifle))
+		return;
+
+	float start[3], angles[3], end[3];
+
+	if (!view_as<CClotBody>(rifle).GetAttachment("muzzle", start, angles))
+		return;
+
+	g_MechanistNextSniperBeam[entity] = now + 0.1;
+	WorldSpaceCenter(target, end);
+
+	int color[4] = {255, 25, 25, 200};
+	TE_SetupBeamPoints(start, end, g_MechanistHealBeamModel, 0, 0, 0, 0.15, 0.8, 0.8, 0, 0.0, color, 0);
+	TE_SendToAll();
+}
+
+//Update in live time if the client is enhancing.
+void MechanistRobotBase_UpdateOwnedTier(int client, int tier)
+{
+	if (!IsValidClient(client))
+		return;
+
+	for (int entity = MaxClients + 1; entity < MAXENTITIES; entity++)
+	{
+		if (!MechanistRobotBase_IsOwnedRobot(client, entity))
+			continue;
+
+		int oldTier = g_MechanistRobotTier[entity];
+
+		if (oldTier == tier)
+			continue;
+
+		int oldMax = ReturnEntityMaxHealth(entity);
+		int oldHealth = GetEntProp(entity, Prop_Data, "m_iHealth");
+
+		if (oldMax <= 0 || oldHealth <= 0)
+			continue;
+
+		float oldMultiplier = 1.0 + 0.5 * float(oldTier);
+		float newMultiplier = 1.0 + 0.5 * float(tier);
+
+		int newMax = RoundToNearest(float(oldMax) * newMultiplier / oldMultiplier);
+
+		if (newMax < 1)
+			newMax = 1;
+
+		int newHealth = RoundToNearest(float(oldHealth) * float(newMax) / float(oldMax));
+
+		if (newHealth < 1)
+			newHealth = 1;
+
+		SetEntProp(entity, Prop_Data, "m_iMaxHealth", newMax);
+		SetEntProp(entity, Prop_Data, "m_iHealth", newHealth);
+		g_MechanistRobotTier[entity] = tier;
+	}
+}
+
+int MechanistRobotBase_GetOwnerClient(int entity)
+{
+	if (entity <= MaxClients || entity >= MAXENTITIES || !IsValidEntity(entity))
+		return 0;
+
+	return GetClientOfUserId(g_MechanistRobotOwner[entity]);
+}
+
+//Clear on death.
+void MechanistRobotBase_Death(int entity)
+{
+	int kind = g_MechanistRobotKind[entity];
+	MechanistRobot_StopLoop(entity);
+
+	if (kind >= 0 && kind < MechanistRobot_Count)
+	{
+		EmitSoundToAll(g_MechanistDeathSounds[kind], entity, SNDCHAN_VOICE, NORMAL_ZOMBIE_SOUNDLEVEL, _, NORMAL_ZOMBIE_VOLUME);
+	}
+
+	CClotBody npc = view_as<CClotBody>(entity);
+
+	if (IsValidEntity(npc.m_iWearable1))
+		RemoveEntity(npc.m_iWearable1);
+
+	g_MechanistRobotOwner[entity] = 0;
+	g_MechanistRobotTier[entity] = 0;
+	g_MechanistRobotKind[entity] = 0;
+	g_MechanistRobotNextAttack[entity] = 0.0;
+	g_MechanistRobotNextThink[entity] = 0.0;
+	g_MechanistRobotHasOrder[entity] = false;
+}

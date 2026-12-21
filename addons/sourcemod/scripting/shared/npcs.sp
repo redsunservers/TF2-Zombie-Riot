@@ -1446,6 +1446,12 @@ public void NPC_OnTakeDamage_Post(int victim, int attacker, int inflictor, float
 		health -= RoundToNearest(damage);
 		SetEntProp(victim, Prop_Data, "m_iHealth", health);
 	}
+	#if defined ZR
+		if (damage > 0.0)
+		{
+			Mechanist_OnRobotRaidDamage(victim, attacker, inflictor, Damageaftercalc);
+		}
+	#endif
 #if defined ZR
 	if((Damageaftercalc >= 0.0 || IsInvuln(victim, true) || (weapon > -1 && i_ArsenalBombImplanter[weapon] > 0)) && !b_DoNotDisplayHurtHud[victim]) //make sure to still show it if they are invinceable!
 #else
@@ -1856,6 +1862,14 @@ stock bool Calculate_And_Display_HP_Hud(int attacker, bool ToAlternative = false
 		victim = EntRefToEntIndexFast(i_HudVictimToDisplay[attacker]);
 	else
 		victim = EntRefToEntIndexFast(i_HudVictimToDisplay2[attacker]);
+	#if defined ZR
+		if (!ToAlternative)
+		{
+			int robot = Mechanist_GetPriorityHudRobot(attacker);
+			if (robot != -1)
+				victim = robot;
+		}
+	#endif
 		
 	if(!IsValidEntity(victim) || !b_ThisWasAnNpc[victim])
 	{

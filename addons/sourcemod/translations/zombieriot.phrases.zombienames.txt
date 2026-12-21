@@ -8244,4 +8244,28 @@
 		"it"		"Ribelle"
 		"ko" 		"두 번째 용병"
 	}
+	"Mechanist Robot Scout"
+	{
+		"en" 		"Mechanist Robot Scout"
+	}
+	"Mechanist Robot Soldier"
+	{
+		"en" 		"Mechanist Robot Soldier"
+	}
+	"Mechanist Robot Pyro"
+	{
+		"en" 		"Mechanist Robot Pyro"
+	}
+	"Mechanist Robot Heavy"
+	{
+		"en" 		"Mechanist Robot Heavy"
+	}
+	"Mechanist Robot Medic"
+	{
+		"en" 		"Mechanist Robot Medic"
+	}
+	"Mechanist Robot Sniper"
+	{
+		"en" 		"Mechanist Robot Sniper"
+	}
 }

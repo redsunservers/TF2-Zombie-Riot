@@ -586,6 +586,9 @@ void Music_EndLastmann(bool Reinforce=false)
 						StopCustomSound(client, SNDCHAN_STATIC, "#zombiesurvival/gunsaw_lastman.mp3", 2.0);
 					case 19:
 						StopCustomSound(client, SNDCHAN_STATIC, "#zombiesurvival/prescript_lastman.mp3", 2.0);
+					case 20:
+						StopCustomSound(client, SNDCHAN_STATIC, "#zombiesurvival/mechanist_lastman.mp3", 2.0);
+
 
 				}
 				SetMusicTimer(client, 0);
@@ -1087,6 +1090,11 @@ void Music_Update(int client)
 				{
 					EmitCustomToClient(client, "#zombiesurvival/prescript_lastman.mp3",client, SNDCHAN_STATIC, SNDLEVEL_NONE, _, 1.3);
 					SetMusicTimer(client, GetTime() + 92);
+				}
+				case 20:
+				{
+					EmitCustomToClient(client, "#zombiesurvival/mechanist_lastman.mp3",client, SNDCHAN_STATIC, SNDLEVEL_NONE, _, 1.0);
+					SetMusicTimer(client, GetTime() + 195);
 				}
 				default:
 				{	

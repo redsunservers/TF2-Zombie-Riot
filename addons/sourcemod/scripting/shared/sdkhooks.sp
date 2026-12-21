@@ -1081,6 +1081,14 @@ public void OnPostThink(int client)
 					had_An_ability = true;
 				}
 	#endif
+
+				#if defined ZR
+				if (Mechanist_AppendMainHud(client, weapon, buffer, sizeof(buffer)))
+				{
+					HudY -= had_An_ability ? 0.035 : 0.0;
+					had_An_ability = true;
+				}
+				#endif
 				
 				if(had_An_ability)
 				{

@@ -1450,6 +1450,10 @@
 		"it"		"Villaggio"
 		"ko"		"마을"
 	}
+	"Workbench"
+	{
+		"en"		"Workbench"
+	}
 	"Metal"
 	{
 		"en"		"Metal"
@@ -6047,5 +6051,37 @@
 	{
 		"en"		"Icicle Staff"
 		"ko"		"고드름 스태프"
+	}
+	"The Mechanist Desc"
+	{
+		"en"	"A genius at heart. The Mechanist specializes in building robots, not just any normal robots though!\n-Earn scrap from hitting/killing enemies\n-Use scrap at your Workbench to build robots\n-Use your Energy Shield and Jetpack in dire moments"
+	}
+	"Mechanist Wrench Desc"
+	{
+		"en"	"A wrench that deals more damage with each upgrade and opens your Workbench menu."
+	}
+	"Mechanist Wrench Desc 1"
+	{
+		"en"	"Unlocks the Scout robot. Increased stats for you and your robots."
+	}
+	"Mechanist Wrench Desc 2"
+	{
+		"en"	"Unlocks the Soldier robot. Increased stats for you and your robots."
+	}
+	"Mechanist Wrench Desc 3"
+	{
+		"en"	"Unlocks the Pyro robot. Increased stats for you and your robots."
+	}
+	"Mechanist Wrench Desc 4"
+	{
+		"en"	"Unlocks the Heavy robot. Increased stats for you and your robots."
+	}
+	"Mechanist Wrench Desc 5"
+	{
+		"en"	"Unlocks the Medic robot. Increased stats for you and your robots."
+	}
+	"Mechanist Wrench Desc 6"
+	{
+	"en"	"Unlocks the Sniper robot. Increased stats for you and your robots."
 	}
 }
