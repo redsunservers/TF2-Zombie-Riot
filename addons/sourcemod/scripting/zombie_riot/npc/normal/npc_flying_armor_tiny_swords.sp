@@ -392,7 +392,7 @@ public void FlyingArmorTiny_NPCDeath(int entity)
 	FlyingArmorTiny npc = view_as<FlyingArmorTiny>(entity);
 	if(FT_TinySplits[entity] > 0 && !NpcStats_IsEnemySilenced(entity))
 	{
-		int maxhealth = ReturnEntityMaxHealth(entity) / 2;
+		int maxhealth = ReturnEntityMaxHealth(entity);
 		if(maxhealth < 1)
 			maxhealth = 1;
 

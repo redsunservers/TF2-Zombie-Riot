@@ -26,6 +26,7 @@ enum struct Enemy
 	float ExtraThinkSpeed;
 	char CustomName[64];
 	int Priority;
+	int HudGiant;
 }
 
 enum struct MiniBoss
@@ -54,6 +55,7 @@ enum struct Wave
 	int Count;
 	Enemy EnemyData;
 	int DangerLevel;
+	float RaidHealth;
 }
 
 enum struct Round
@@ -2368,6 +2370,30 @@ bool Waves_Progress(bool donotAdvanceRound = false,
 	if(CurrentRound[WaveWhich] < length || ForceAdvance)
 	{
 		Rounds[WaveWhich].GetArray(CurrentRound[WaveWhich], round);
+		if(WaveWhich == Rounds_Default && !ForceAdvance)
+		{
+			while(CurrentWave[WaveWhich] + 1 < round.Waves.Length)
+			{
+				round.Waves.GetArray(CurrentWave[WaveWhich] + 1, wave);
+				if(wave.RaidHealth <= 0.0)
+					break;
+
+				int holdState = Waves_RaidHealthHold(wave.RaidHealth);
+				if(holdState == 0)
+				{
+					break;
+				}
+
+				if(holdState == 1)
+				{
+					WaveTimer = CreateTimer(0.5, Waves_ProgressTimer);
+					return false;
+				}
+
+				CurrentWave[WaveWhich]++;
+			}
+		}
+
 		if(++CurrentWave[WaveWhich] < round.Waves.Length && !ForceAdvance)
 		{
 			if(WaveWhich == Rounds_Default)
@@ -2534,6 +2560,13 @@ bool Waves_Progress(bool donotAdvanceRound = false,
 
 				//only used for waves from spawners
 				DelayContinuneWave[WaveWhich] = GetGameTime() + delay;
+			}
+			else if(WaveWhich == Rounds_Default && CurrentWave[WaveWhich] + 1 < round.Waves.Length)
+			{
+				Wave nextGroup;
+				round.Waves.GetArray(CurrentWave[WaveWhich] + 1, nextGroup);
+				if(nextGroup.RaidHealth > 0.0)
+					WaveTimer = CreateTimer(0.5, Waves_ProgressTimer);
 			}
 		}
 		else if(donotAdvanceRound)
@@ -3987,6 +4020,8 @@ static int Waves_ReadWaveEntries(KeyValues kv, ArrayList list)
 					enemy.ExtraSize = kv.GetFloat("extra_size", 1.0);
 					enemy.ExtraThinkSpeed = kv.GetFloat("extra_thinkspeed", 1.0);
 					wave.DangerLevel = kv.GetNum("danger_level");
+					enemy.HudGiant = kv.GetNum("hud_giant");
+					wave.RaidHealth = kv.GetFloat("raid_health", 0.0);
 					int PrioLevel = 0;
 					enemy.Priority = 0;
 					if(kv.GetNum("is_boss") > 0)
@@ -4096,6 +4131,24 @@ static void Waves_CacheTierWaves(KeyValues kv)
 	while(kv.GotoNextKey());
 
 	kv.GoBack();
+}
+
+static int Waves_RaidHealthHold(float hpShare)
+{
+	int raidEnt = EntRefToEntIndex(RaidBossActive);
+	if(raidEnt > MaxClients && IsValidEntity(raidEnt) && !b_NpcHasDied[raidEnt])
+	{
+		int maxhealth = ReturnEntityMaxHealth(raidEnt);
+		if(maxhealth > 0 && float(GetEntProp(raidEnt, Prop_Data, "m_iHealth")) > float(maxhealth) * hpShare)
+			return 1;
+
+		return 0;
+	}
+
+	if(!Waves_IsEmpty())
+		return 1;
+
+	return 2;
 }
 
 void Waves_SetSkyName(const char[] skyname = "", int client = 0)
@@ -4558,9 +4611,12 @@ static void UpdateMvMStatsFrame()
 		{
 			Wave wave;
 			int length = round.Waves.Length;
+			for(int raidPass; raidPass < 2; raidPass++)
 			for(int a = length - 1; a >= 0; a--)
 			{
 				round.Waves.GetArray(a, wave);
+				if((wave.EnemyData.Is_Boss >= 2) != (raidPass == 0))
+					continue;
 
 				int num = wave.Count;
 				float cash = wave.EnemyData.Credits / float(num);
@@ -4867,7 +4923,7 @@ static int SetupFlags(const Enemy data, bool support)
 		flags |= MVM_CLASS_FLAG_NORMAL;
 	}
 
-	if(data.Is_Boss || data.Is_Outlined)
+	if(data.Is_Boss || data.Is_Outlined || data.HudGiant)
 		flags |= MVM_CLASS_FLAG_MINIBOSS;
 	
 	if(data.ExtraMeleeRes < 1.0 || 
