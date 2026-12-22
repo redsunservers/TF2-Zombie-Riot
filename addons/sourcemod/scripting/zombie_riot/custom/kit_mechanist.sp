@@ -805,7 +805,7 @@ public void Mechanist_OnTakeDamage(int victim, int &attacker, int &inflictor, fl
 	damage *= Mechanist_GetDamageMultiplier(attacker);
 
 	if (!CheckInHud() && damage > 0.0 && inflictor == attacker && victim > MaxClients && victim < MAXENTITIES && IsValidEntity(victim) && b_ThisWasAnNpc[victim] && IsValidEnemy(attacker, victim))
-		g_MechanistScrap[attacker] += b_thisNpcIsARaid[victim] ? 2 : 1;
+		g_MechanistScrap[attacker] += Mechanist_GetScrapPerHit(attacker) * (b_thisNpcIsARaid[victim] ? 2 : 1);
 }
 
 int Mechanist_GetTier(int client)
@@ -824,6 +824,22 @@ int Mechanist_GetScrap(int client)
 
 	Mechanist_EnsureStateOwner(client);
 	return g_MechanistScrap[client];
+}
+
+int Mechanist_GetScrapPerHit(int client)
+{
+	int tier = Mechanist_GetTier(client);
+
+	if (tier >= 9)
+		return 4;
+
+	if (tier >= 6)
+		return 3;
+
+	if (tier >= 3)
+		return 2;
+
+	return 1;
 }
 
 float Mechanist_GetDamageMultiplier(int client)
@@ -1049,7 +1065,7 @@ void Mechanist_OnRobotRaidDamage(int victim, int attacker, int inflictor, float 
 		return;
 
 	Mechanist_EnsureStateOwner(owner);
-	g_MechanistScrap[owner]++;
+	g_MechanistScrap[owner] += Mechanist_GetScrapPerHit(owner);
 }
 
 int Mechanist_GetPriorityHudRobot(int client)
