@@ -828,15 +828,7 @@ int Mechanist_GetScrap(int client)
 
 int Mechanist_GetScrapPerHit(int client)
 {
-	int tier = Mechanist_GetTier(client);
-
-	if (tier >= 9)
-		return 4;
-
-	if (tier >= 6)
-		return 3;
-
-	if (tier >= 3)
+	if (Mechanist_GetTier(client) >= 3)
 		return 2;
 
 	return 1;
