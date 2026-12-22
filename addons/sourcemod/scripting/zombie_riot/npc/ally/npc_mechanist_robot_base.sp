@@ -817,9 +817,11 @@ void MechanistRobotBase_Think(int entity)
 		}
 	}
 
+	int kind = g_MechanistRobotKind[entity];
+
 	if (order != MechanistOrder_Aggressive)
 	{
-		float returnDistance = order == MechanistOrder_Hold ? 96.0 : 300.0;
+		float returnDistance = order == MechanistOrder_Hold ? 96.0 : 650.0;
 
 		if (GetVectorDistance(selfPos, anchor, true) > returnDistance * returnDistance)
 		{
@@ -828,18 +830,7 @@ void MechanistRobotBase_Think(int entity)
 			MechanistRobot_SetMoving(entity, true);
 			return;
 		}
-
-		if (IsValidEnemy(entity, npc.m_iTarget))
-		{
-			float enemyPos[3];
-			GetEntPropVector(npc.m_iTarget, Prop_Data, "m_vecAbsOrigin", enemyPos);
-
-			if (GetVectorDistance(enemyPos, anchor, true) > 700.0 * 700.0)
-				npc.m_iTarget = 0;
-		}
 	}
-
-	int kind = g_MechanistRobotKind[entity];
 
 	if (kind == MechanistRobot_Medic)
 	{
@@ -848,12 +839,41 @@ void MechanistRobotBase_Think(int entity)
 		return;
 	}
 
-	if (npc.m_iTarget <= 0 || !IsValidEnemy(entity, npc.m_iTarget))
+	if (order == MechanistOrder_Aggressive)
 	{
-		if (order == MechanistOrder_Aggressive)
+		if (npc.m_iTarget <= 0 || !IsValidEnemy(entity, npc.m_iTarget))
+		{
 			npc.m_iTarget = GetClosestTarget(entity);
+		}
+	}
+	else
+	{
+		float range = g_MechanistRobotRange[kind];
+
+		if (npc.m_iTarget > 0 && IsValidEnemy(entity, npc.m_iTarget))
+		{
+			float enemyPos[3];
+			GetEntPropVector(npc.m_iTarget, Prop_Data, "m_vecAbsOrigin", enemyPos);
+
+			if (GetVectorDistance(selfPos, enemyPos, true) > range * range || !Can_I_See_Enemy_Only(entity, npc.m_iTarget))
+			{
+				npc.m_iTarget = 0;
+			}
+		}
 		else
-			npc.m_iTarget = GetClosestTarget(entity, false, 700.0, false, false, -1, anchor, false, 700.0, false, true);
+		{
+			npc.m_iTarget = 0;
+		}
+
+		if (npc.m_iTarget <= 0)
+		{
+			npc.m_iTarget = GetClosestTarget(entity, false, range, false, false, -1, selfPos, true, range, false, true);
+		}
+
+		if (!IsValidEnemy(entity, npc.m_iTarget) && order == MechanistOrder_Defend)
+		{
+			npc.m_iTarget = GetClosestTarget(entity, false, 500.0, false, false, -1, anchor, false, 500.0, false, true);
+		}
 	}
 
 	if (!IsValidEnemy(entity, npc.m_iTarget))
@@ -925,10 +945,7 @@ void MechanistRobotBase_Think(int entity)
 
 	g_MechanistRobotNextAttack[entity] = gameTime + g_MechanistRobotAttackDelay[kind];
 
-	float multiplier = 1.0 + (0.15 * g_MechanistRobotTier[entity]);
-
-	if (IsValidClient(owner))
-		multiplier = Mechanist_GetDamageMultiplier(owner);
+	float multiplier = Mechanist_GetRobotDamageMultiplier(g_MechanistRobotTier[entity]);
 
 	float damage = g_MechanistRobotDamage[kind] * multiplier;
 
@@ -968,6 +985,7 @@ static void MechanistRobotBase_MedicThink(int entity, int owner, int order, cons
 
 	int target = -1;
 	float lowestFraction = 2.0;
+	bool bestCanHealNow = false;
 
 	for (int other = 1; other < MAXENTITIES; other++)
 	{
@@ -993,25 +1011,27 @@ static void MechanistRobotBase_MedicThink(int entity, int owner, int order, cons
 		float targetPos[3];
 		WorldSpaceCenter(other, targetPos);
 
+		bool canHealNow = GetVectorDistance(selfPos, targetPos, true) <= 450.0 * 450.0 && Can_I_See_Enemy_Only(entity, other);
+
 		if (order == MechanistOrder_Defend)
 		{
 			float targetOrigin[3];
 			GetEntPropVector(other, Prop_Data, "m_vecAbsOrigin", targetOrigin);
 
-			if (GetVectorDistance(targetOrigin, anchor, true) > 250.0 * 250.0)
+			if (GetVectorDistance(targetOrigin, anchor, true) > 500.0 * 500.0)
 				continue;
 		}
-		else if (order == MechanistOrder_Hold)
+		else if (order == MechanistOrder_Hold && !canHealNow)
 		{
-			if (GetVectorDistance(selfPos, targetPos, true) > 250.0 * 250.0 || !Can_I_See_Enemy_Only(entity, other))
-				continue;
+			continue;
 		}
 
 		float fraction = float(health) / float(maxHealth);
 
-		if (fraction < lowestFraction)
+		if (target == -1 || (canHealNow && !bestCanHealNow) || (canHealNow == bestCanHealNow && fraction < lowestFraction))
 		{
 			lowestFraction = fraction;
+			bestCanHealNow = canHealNow;
 			target = other;
 		}
 	}
@@ -1044,7 +1064,7 @@ static void MechanistRobotBase_MedicThink(int entity, int owner, int order, cons
 	float targetPos[3];
 	WorldSpaceCenter(target, targetPos);
 
-	if (GetVectorDistance(selfPos, targetPos, true) > 250.0 * 250.0 || !Can_I_See_Enemy_Only(entity, target))
+	if (GetVectorDistance(selfPos, targetPos, true) > 450.0 * 450.0 || !Can_I_See_Enemy_Only(entity, target))
 	{
 		if (g_MechanistLoopType[entity] == 3)
 			MechanistRobot_StopLoop(entity);
@@ -1163,7 +1183,7 @@ static bool MechanistRobot_MedicDefend(int entity, int owner)
 
 	g_MechanistRobotNextAttack[entity] = now + 0.8;
 
-	float multiplier = 1.0 + 0.15 * float(g_MechanistRobotTier[entity]);
+	float multiplier = Mechanist_GetRobotDamageMultiplier(g_MechanistRobotTier[entity]);
 
 	if (IsValidClient(owner))
 		multiplier = Mechanist_GetDamageMultiplier(owner);

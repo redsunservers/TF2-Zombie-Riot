@@ -6,7 +6,7 @@
 #define STARTER_WEAPON_LEVEL	5
 #define ROLE_UNLOCK_LEVEL	35
 #define MAX_TARGETS_HIT 10
-#define MECHANIST_MAX_TIER 6
+#define MECHANIST_MAX_TIER 9
 
 #define MVM_CLASS_FLAG_NONE				0			// Show Nothing
 #define MVM_CLASS_FLAG_NORMAL			(1 << 0)	// Normal
