@@ -6,6 +6,7 @@
 #define STARTER_WEAPON_LEVEL	5
 #define ROLE_UNLOCK_LEVEL	35
 #define MAX_TARGETS_HIT 10
+#define MECHANIST_MAX_TIER 6
 
 #define MVM_CLASS_FLAG_NONE				0			// Show Nothing
 #define MVM_CLASS_FLAG_NORMAL			(1 << 0)	// Normal
@@ -811,6 +812,7 @@ char s_MissionClient[64]; // Who hired us for the current job
 #include "custom/kit_indexfather.sp"
 #include "custom/kit_gunsaw.sp"
 #include "custom/weapon_operamute.sp"
+#include "custom/kit_mechanist.sp"
 
 // Custom patches.
 #include "custom/addons/weapon_flare.sp"
@@ -2750,6 +2752,11 @@ void TriggerLastmanLogic(int killed, int Hurtviasdkhook)
 					Yakuza_Lastman(19);
 					Prescript_LastmanBuff(client);
 				}
+				if (Mechanist_IsEquipped(client))
+				{
+					CPrintToChatAll("{crimson}%N will use their machines to dominate the world and build a legacy of their own.", client);
+					Yakuza_Lastman(20);
+				}
 				
 				for(int i=1; i<=MaxClients; i++)
 				{
@@ -3875,6 +3882,7 @@ void ZR_FastDownloadForce()
 	PrecacheMusicZr();
 	PrecacheRedMistMusic();
 	PrecacheBarracksMusic();
+	PrecacheMechanistMusic();
 	Gunsaw_Precache();
 }
 
