@@ -6084,4 +6084,16 @@
 	{
 	"en"	"Unlocks the Sniper robot. Increased stats for you and your robots."
 	}
+"Mechanist Wrench Desc 7"
+	{
+	"en"	"Unlocks the Sniper robot. Increased stats for you and your robots."
+	}
+"Mechanist Wrench Desc 8"
+	{
+	"en"	"Unlocks the Sniper robot. Increased stats for you and your robots."
+	}
+"Mechanist Wrench Desc 9"
+	{
+	"en"	"Unlocks the Sniper robot. Increased stats for you and your robots."
+	}
 }
