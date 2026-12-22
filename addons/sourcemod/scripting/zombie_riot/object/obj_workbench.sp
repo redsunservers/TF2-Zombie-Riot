@@ -36,7 +36,7 @@ void ObjectWorkbench_MapStart()
 	build.Cost = 1200;
 	build.Health = 150;
 	build.Cooldown = 15.0;
-	build.Func = ObjectGeneric_CanBuild;
+	build.Func = Workbench_CanBuild;
 	Building_Add(build);
 }
 
@@ -45,12 +45,27 @@ static any Workbench_ClotSummon(int client, float vecPos[3], float vecAng[3])
 	return Workbench_Object(client, vecPos, vecAng);
 }
 
+public bool Workbench_CanBuild(int client, int &count, int &maxcount)
+{
+	if (client == 0)
+		return true;
+
+	if (!Mechanist_IsEquipped(client))
+	{
+		maxcount = 0;
+		return false;
+	}
+
+	return ObjectGeneric_CanBuild(client, count, maxcount);
+}
+
 methodmap WorkbenchObject < ObjectGeneric
 {
 	public WorkbenchObject(int client, const float vecPos[3], const float vecAng[3])
 	{
 		WorkbenchObject npc = view_as<WorkbenchObject>(ObjectGeneric(client, vecPos, vecAng, WORKBENCH_MODEL, "1.0", "150", {24.0, 24.0, 48.0}));
 
+		npc.FuncCanBuild = Workbench_CanBuild;
 		npc.FuncShowInteractHud = Workbench_ShowInteractHud;
 		func_NPCInteract[npc.index] = Workbench_Interact;
 		return npc;

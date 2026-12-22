@@ -41,7 +41,7 @@ static int Toggle_MetalAutobuy[MAXPLAYERS];
 
 bool BuildingIsSupport(int entity)
 {
-	if(BuildingFuncSave[entity] == ObjectGeneric_CanBuild)
+	if (BuildingFuncSave[entity] == ObjectGeneric_CanBuild || BuildingFuncSave[entity] == Workbench_CanBuild)
 		return true;
 
 	return false;
