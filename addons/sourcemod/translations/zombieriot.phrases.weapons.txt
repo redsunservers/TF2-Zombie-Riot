@@ -6070,7 +6070,7 @@
 	}
 	"Mechanist Wrench Desc 3"
 	{
-		"en"	"Unlocks the Pyro robot. Increased stats for you and your robots."
+		"en"	"Unlocks the Pyro robot. Increased stats for you and your robots. Scrap rate increased."
 	}
 	"Mechanist Wrench Desc 4"
 	{
@@ -6082,18 +6082,18 @@
 	}
 	"Mechanist Wrench Desc 6"
 	{
-	"en"	"Unlocks the Sniper robot. Increased stats for you and your robots."
+	"en"	"Unlocks the Sniper robot. Increased stats for you and your robots. Scrap rate increased."
 	}
-"Mechanist Wrench Desc 7"
+	"Mechanist Wrench Desc 7"
 	{
-	"en"	"Unlocks the Sniper robot. Increased stats for you and your robots."
+	"en"	"Increased stats for you and your robots."
 	}
-"Mechanist Wrench Desc 8"
+	"Mechanist Wrench Desc 8"
 	{
-	"en"	"Unlocks the Sniper robot. Increased stats for you and your robots."
+	"en"	"Increased stats for you and your robots."
 	}
-"Mechanist Wrench Desc 9"
+	"Mechanist Wrench Desc 9"
 	{
-	"en"	"Unlocks the Sniper robot. Increased stats for you and your robots."
+	"en"	"Increased stats for you and your robots. Scrap rate increased."
 	}
 }
