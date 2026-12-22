@@ -826,6 +826,11 @@ int Mechanist_GetScrap(int client)
 	return g_MechanistScrap[client];
 }
 
+float Mechanist_GetDamageMultiplier(int client)
+{
+	return 1.0 + (0.15 * Mechanist_GetTier(client));
+}
+
 float Mechanist_GetRobotDamageMultiplier(int tier)
 {
 	return 1.0 + (4.0 * float(tier) / 9.0);
