@@ -1093,7 +1093,13 @@ static void MechanistRobotBase_MedicThink(int entity, int owner, int order, cons
 	{
 		g_MechanistRobotNextAttack[entity] = gameTime + 1.0;
 		npc.AddGesture("ACT_MP_ATTACK_STAND_SECONDARY", false);
-		HealEntityGlobal(entity, target, 75.0, 1.0, 0.0);
+		int upgradesAfterMedic = g_MechanistRobotTier[entity] - 5;
+		
+		if (upgradesAfterMedic < 0)
+			upgradesAfterMedic = 0;
+		
+		float healing = 150.0 + (50.0 * float(upgradesAfterMedic));
+		HealEntityGlobal(entity, target, healing, 1.0, 0.0);
 	}
 }
 
