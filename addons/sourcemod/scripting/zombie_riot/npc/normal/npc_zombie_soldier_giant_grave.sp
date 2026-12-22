@@ -4,7 +4,7 @@
 static const float FT_SoldierGiantGraveSpeed[DIFF_TIER_MAX] = {200.0, 210.0, 210.0, 210.0, 210.0};
 static const float FT_GiantGraveStep[DIFF_TIER_MAX] = {0.2, 0.2, 0.1, 0.1, 0.1};
 static const int FT_GiantGraveMax[DIFF_TIER_MAX] = {5, 5, 5, 9, 9};
-static const int FT_GiantGraveDiv[DIFF_TIER_MAX] = {7, 7, 7, 7, 5};
+static const int FT_GiantGraveDiv[2] = {7, 50};
 
 static const char g_DeathSounds[][] = {
 	"vo/soldier_paincrticialdeath01.mp3",
@@ -387,7 +387,7 @@ public void SoldierGiant_ClotDamaged_Post(int victim, int attacker, int inflicto
 			fl_TotalArmor[npc.index] = 1.0;
 			//yay i spawned, im now thinn :3
 			npc.g_TimesSummoned++;
-			maxhealth /= FT_GiantGraveDiv[FusionTier()];
+			maxhealth /= FT_GiantGraveDiv[InFusionTierSet() ? 1 : 0];
 			for(int i; i<1; i++)
 			{
 				float pos[3]; GetEntPropVector(npc.index, Prop_Data, "m_vecAbsOrigin", pos);

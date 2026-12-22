@@ -11,6 +11,9 @@ static float TFW_NextTelegraph[MAXENTITIES];
 static float TFW_MassIonSecond[MAXENTITIES];
 #define TFW_BEAM_TURN_RATE	15.0
 static float TFW_BeamTurnLast[MAXENTITIES];
+static const float TFW_MassIonFuseCut[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.0, 0.5};
+static float TFW_IonFuseCut;
+static const float TFW_BeamTurnExtra[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.0, 5.0};
 static int TFW_SelfRef[MAXENTITIES];
 
 
@@ -1169,7 +1172,7 @@ public void TrueFusionwarrior_IOC_Invoke(int ref, int enemy, float boomRadius)
 		WritePackFloat(data, vecTarget[0]);
 		WritePackFloat(data, vecTarget[1]);
 		WritePackFloat(data, vecTarget[2]);
-		WritePackCell(data, distance); // Distance
+		WritePackCell(data, distance - (TFW_IonFuseCut * 100.0)); // Distance
 		WritePackFloat(data, 0.0); // nphi
 		WritePackFloat(data, boomRadius > 0.0 ? boomRadius : IOCDist); // Range
 		WritePackFloat(data, IOCdamage); // Damge
@@ -1586,11 +1589,13 @@ static void TFW_MassIonPlace(TrueFusionWarrior npc)
 {
 	float radius = (npc.Anger ? 75.0 : 50.0) + TFW_MassIonExtraRadius[FusionTier()];
 	int ref = EntIndexToEntRef(npc.index);
+	TFW_IonFuseCut = TFW_MassIonFuseCut[FusionTier()];
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client) && IsPlayerAlive(client) && dieingstate[client] == 0 && TeutonType[client] == 0 && GetTeam(client) == TFTeam_Red)
 			TrueFusionwarrior_IOC_Invoke(ref, client, radius);
 	}
+	TFW_IonFuseCut = 0.0;
 }
 
 static void TFW_BeamAngles(TrueFusionWarrior npc, float start[3], float angles[3])
@@ -1728,5 +1733,5 @@ static void TFW_BeamTurn(TrueFusionWarrior npc, float vecTarget[3])
 		return;
 	if(elapsed > 0.2)
 		elapsed = 0.2;
-	npc.FaceTowards(vecTarget, TFW_BEAM_TURN_RATE * elapsed / 0.015);
+	npc.FaceTowards(vecTarget, (TFW_BEAM_TURN_RATE + TFW_BeamTurnExtra[FusionTier()]) * elapsed / 0.015);
 }
