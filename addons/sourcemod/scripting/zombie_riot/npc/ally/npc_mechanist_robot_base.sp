@@ -409,7 +409,7 @@ static bool MechanistRobot_IonPathClear(int entity, const float start[3], const 
 		if (!IsValidEntity(source) || GetTeam(source) == GetTeam(entity))
 			continue;
 
-		float radius = warning.radius + 32.0;
+		float radius = warning.radius + 96.0;
 		float fromX = start[0] - warning.center[0];
 		float fromY = start[1] - warning.center[1];
 
@@ -490,7 +490,7 @@ static bool MechanistRobot_FindIonGoal(int entity, const float start[3], float g
 
 			float clearance = MechanistRobot_IonClearance(entity, candidate);
 			float candidateDistance = GetVectorDistance(start, candidate);
-			bool safe = clearance > 32.0;
+			bool safe = clearance > 96.0;
 
 			if (candidateDistance < 32.0)
 				continue;
@@ -547,7 +547,7 @@ static bool MechanistRobot_DodgeIon(int entity)
 
 			float x = position[0] - warning.center[0];
 			float y = position[1] - warning.center[1];
-			float radius = warning.radius + 32.0;
+			float radius = warning.radius + 96.0;
 
 			if (x * x + y * y > radius * radius)
 				continue;
