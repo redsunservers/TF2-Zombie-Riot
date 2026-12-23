@@ -351,6 +351,20 @@ int AmmoboxUsed(int client, int entity)
 					ClientCommand(client, "playgamesound ambient/machines/machine1_hit2.wav");
 					return true;
 				}
+				else if (Mechanist_IsEquipped(client) && EntityFuncAttack[weapon] == Mechanist_WrenchAttack)
+				{
+					ClientCommand(client, "playgamesound items/ammo_pickup.wav");
+					AddAmmoClient(client, Ammo_Metal, _, 2.0);
+					CurrentAmmo[client][Ammo_Metal] = GetAmmo(client, Ammo_Metal);
+				
+					Ammo_Count_Used[client] += 1;
+					ApplyBuildingCollectCooldown(entity, client, 5.0, true);
+				
+					if (Dungeon_Mode())
+						ApplyBuildingCollectCooldown(entity, client, 2.5, true);
+				
+					return true;
+				}
 				else
 				{
 					ClientCommand(client, "playgamesound items/medshotno1.wav");
