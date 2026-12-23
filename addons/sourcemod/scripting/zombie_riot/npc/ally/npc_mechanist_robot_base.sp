@@ -1569,9 +1569,9 @@ static bool MechanistRobot_MedicDefend(int entity, int owner)
 	EmitSoundToAll("weapons/ubersaw_hit1.wav", entity, SNDCHAN_WEAPON);
 	SDKHooks_TakeDamage(attacker, entity, IsValidClient(owner) ? owner : entity, 50.0 * multiplier, DMG_CLUB);
 
-	//Give him a lil bit of knockback
+	//Give him (more than) a lil bit of knockback
 	if (IsValidEntity(attacker) && IsEntityAlive(attacker))
-		Custom_Knockback(entity, attacker, 250.0, true);
+		Custom_Knockback(entity, attacker, 800.0, true);
 
 	return true;
 }
