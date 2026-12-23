@@ -1929,6 +1929,8 @@ public void Blitzkrieg_Punishment_Invoke(int ref, int enemy, float dist)
 
 		EmitSoundToAll("misc/halloween/gotohell.wav", 0, SNDCHAN_AUTO, SNDLEVEL_NORMAL, SND_NOFLAGS, SNDVOL_NORMAL, SNDPITCH_NORMAL, -1, vecTarget);
 		
+		MechanistRobot_WarnIon(entity, vecTarget, Range, Time);
+
 		Handle data;
 		CreateDataTimer(Time, Smite_Timer_Blitz, data, TIMER_FLAG_NO_MAPCHANGE);
 		WritePackFloat(data, vecTarget[0]);
@@ -1995,6 +1997,8 @@ static void Blitzkrieg_IOC_Invoke(int entity, int enemy)	//Ion cannon from above
 	
 	float vecTarget[3];
 	GetEntPropVector(enemy, Prop_Data, "m_vecAbsOrigin", vecTarget);
+
+	MechanistRobot_WarnIon(entity, vecTarget, IOCDist, 1.8);
 	
 	Handle data = CreateDataPack();
 	WritePackFloat(data, vecTarget[0]);

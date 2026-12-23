@@ -1235,6 +1235,8 @@ Action IonStorm_OffsetTimer(Handle Timer, DataPack data)
 	float Radius = 300.0;
 	float Time = 4.5;
 
+	MechanistRobot_WarnIon(iNPC, Predicted_Pos, Radius, Time);
+
 	int color[4]; 
 	color = {255,255,255,255};
 

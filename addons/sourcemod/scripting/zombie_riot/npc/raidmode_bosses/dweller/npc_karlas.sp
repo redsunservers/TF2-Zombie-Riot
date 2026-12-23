@@ -1884,6 +1884,8 @@ static void Karlas_Teleport_Boom(Karlas npc, float Location[3])
 
 	Karlas_Proper_To_Groud_Clip({24.0,24.0,24.0}, 300.0, Location);
 
+	MechanistRobot_WarnIon(npc.index, Location, KARLAS_TELEPORT_STRIKE_RADIUS * 1.25, Boom_Time);
+
 	int color[4];
 	Ruina_Color(color, i_current_wave[npc.index]);
 	color[3] = 175;
