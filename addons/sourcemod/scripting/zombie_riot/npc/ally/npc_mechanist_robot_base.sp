@@ -15,6 +15,14 @@ enum
 	MechanistRobot_Count
 };
 
+enum struct MechanistIonWarning
+{
+	int source;
+	float center[3];
+	float radius;
+	float expires;
+}
+
 //Use different names than their internal ones so players don't get confused
 static const char g_MechanistRobotNames[MechanistRobot_Count][] =
 {
@@ -188,6 +196,16 @@ static bool g_MechanistMedicUsingSaw[MAXENTITIES];
 //Fancy tracer.
 static float g_MechanistNextSniperBeam[MAXENTITIES];
 
+//Anti Twirl.
+static ArrayList g_MechanistIonWarnings;
+static int g_MechanistIonRevision;
+
+static float g_MechanistIonHoldUntil[MAXENTITIES];
+static float g_MechanistIonNextReplan[MAXENTITIES];
+static int g_MechanistIonSeenRevision[MAXENTITIES];
+static bool g_MechanistIonHasGoal[MAXENTITIES];
+static float g_MechanistIonGoal[MAXENTITIES][3];
+
 static void MechanistRobot_StopLoop(int entity)
 {
 	int soundType = g_MechanistLoopType[entity];
@@ -293,6 +311,349 @@ static void MechanistRobot_SetMoving(int entity, bool moving)
 		npc.StartPathing();
 	else
 		npc.StopPathing();
+}
+
+void MechanistRobot_ResetIonWarnings()
+{
+	if (g_MechanistIonWarnings != null)
+		g_MechanistIonWarnings.Clear();
+
+	g_MechanistIonRevision = 0;
+}
+
+void MechanistRobot_WarnIon(int source, const float center[3], float radius, float delay)
+{
+	if (!IsValidEntity(source) || radius <= 0.0 || delay <= 0.0)
+		return;
+
+	if (g_MechanistIonWarnings == null)
+		g_MechanistIonWarnings = new ArrayList(sizeof(MechanistIonWarning));
+
+	MechanistIonWarning warning;
+	warning.source = EntIndexToEntRef(source);
+	warning.center[0] = center[0];
+	warning.center[1] = center[1];
+	warning.center[2] = center[2];
+	warning.radius = radius;
+	warning.expires = GetGameTime() + delay + 0.15;
+
+	g_MechanistIonWarnings.PushArray(warning);
+	g_MechanistIonRevision++;
+}
+
+static void MechanistRobot_PruneIonWarnings()
+{
+	if (g_MechanistIonWarnings == null)
+		return;
+
+	float now = GetGameTime();
+	MechanistIonWarning warning;
+
+	for (int i = g_MechanistIonWarnings.Length - 1; i >= 0; i--)
+	{
+		g_MechanistIonWarnings.GetArray(i, warning);
+
+		int source = EntRefToEntIndex(warning.source);
+
+		if (warning.expires <= now || !IsValidEntity(source))
+			g_MechanistIonWarnings.Erase(i);
+	}
+}
+
+static float MechanistRobot_IonClearance(int entity, const float position[3])
+{
+	if (g_MechanistIonWarnings == null)
+		return 999999.0;
+
+	float clearance = 999999.0;
+	MechanistIonWarning warning;
+
+	for (int i = 0; i < g_MechanistIonWarnings.Length; i++)
+	{
+		g_MechanistIonWarnings.GetArray(i, warning);
+
+		int source = EntRefToEntIndex(warning.source);
+
+		if (!IsValidEntity(source) || GetTeam(source) == GetTeam(entity))
+			continue;
+
+		float x = position[0] - warning.center[0];
+		float y = position[1] - warning.center[1];
+		float distance = SquareRoot(x * x + y * y);
+		float current = distance - warning.radius;
+
+		if (current < clearance)
+			clearance = current;
+	}
+
+	return clearance;
+}
+
+static bool MechanistRobot_IonPathClear(int entity, const float start[3], const float end[3])
+{
+	MechanistIonWarning warning;
+
+	float dx = end[0] - start[0];
+	float dy = end[1] - start[1];
+	float lengthSquared = dx * dx + dy * dy;
+
+	if (lengthSquared < 1.0)
+		return false;
+
+	for (int i = 0; i < g_MechanistIonWarnings.Length; i++)
+	{
+		g_MechanistIonWarnings.GetArray(i, warning);
+
+		int source = EntRefToEntIndex(warning.source);
+
+		if (!IsValidEntity(source) || GetTeam(source) == GetTeam(entity))
+			continue;
+
+		float radius = warning.radius + 32.0;
+		float fromX = start[0] - warning.center[0];
+		float fromY = start[1] - warning.center[1];
+
+		if (fromX * fromX + fromY * fromY <= radius * radius)
+			continue;
+
+		float projection = -(fromX * dx + fromY * dy) / lengthSquared;
+
+		if (projection < 0.0)
+			projection = 0.0;
+		else if (projection > 1.0)
+			projection = 1.0;
+
+		float closestX = fromX + dx * projection;
+		float closestY = fromY + dy * projection;
+
+		if (closestX * closestX + closestY * closestY <= radius * radius)
+			return false;
+	}
+
+	float mins[3];
+	float maxs[3];
+	float traceStart[3];
+	float traceEnd[3];
+
+	GetEntPropVector(entity, Prop_Data, "m_vecMins", mins);
+	GetEntPropVector(entity, Prop_Data, "m_vecMaxs", maxs);
+
+	traceStart[0] = start[0];
+	traceStart[1] = start[1];
+	traceStart[2] = start[2] + 2.0;
+
+	traceEnd[0] = end[0];
+	traceEnd[1] = end[1];
+	traceEnd[2] = end[2] + 2.0;
+
+	Handle trace = TR_TraceHullFilterEx(traceStart, traceEnd, mins, maxs, MASK_NPCSOLID | MASK_PLAYERSOLID, TraceRayHitWorldOnly, entity);
+	bool blocked = TR_DidHit(trace);
+	delete trace;
+
+	return !blocked;
+}
+
+static bool MechanistRobot_FindIonGoal(int entity, const float start[3], float goal[3])
+{
+	float initialClearance = MechanistRobot_IonClearance(entity, start);
+	float bestClearance = initialClearance;
+	float bestDistance = 999999.0;
+	bool found = false;
+	bool foundSafe = false;
+
+	for (int step = 1; step <= 6; step++)
+	{
+		float distance = float(step) * 128.0;
+
+		for (int direction = 0; direction < 12; direction++)
+		{
+			float angle = float(direction) * 0.5235988;
+			float sample[3];
+
+			sample[0] = start[0] + Cosine(angle) * distance;
+			sample[1] = start[1] + Sine(angle) * distance;
+			sample[2] = start[2];
+
+			CNavArea area = TheNavMesh.GetNearestNavArea(sample, false, 128.0);
+
+			if (area == NULL_AREA || (area.GetAttributes() & NAV_MESH_AVOID))
+				continue;
+
+			float candidate[3];
+			area.GetCenter(candidate);
+
+			if (FloatAbs(candidate[2] - start[2]) > 48.0)
+				continue;
+
+			if (GetVectorDistance(sample, candidate) > 128.0)
+				continue;
+
+			float clearance = MechanistRobot_IonClearance(entity, candidate);
+			float candidateDistance = GetVectorDistance(start, candidate);
+			bool safe = clearance > 32.0;
+
+			if (candidateDistance < 32.0)
+				continue;
+
+			if (!safe && (foundSafe || clearance <= bestClearance + 8.0))
+				continue;
+
+			if (safe && foundSafe && candidateDistance >= bestDistance)
+				continue;
+
+			if (!MechanistRobot_IonPathClear(entity, start, candidate))
+				continue;
+
+			goal[0] = candidate[0];
+			goal[1] = candidate[1];
+			goal[2] = candidate[2];
+
+			found = true;
+			bestClearance = clearance;
+			bestDistance = candidateDistance;
+
+			if (safe)
+				foundSafe = true;
+		}
+
+		if (foundSafe)
+			break;
+	}
+
+	return found;
+}
+
+static bool MechanistRobot_DodgeIon(int entity)
+{
+	MechanistRobot_PruneIonWarnings();
+
+	float now = GetGameTime();
+	float position[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", position);
+
+	bool threatened = false;
+	MechanistIonWarning warning;
+
+	if (g_MechanistIonWarnings != null)
+	{
+		for (int i = 0; i < g_MechanistIonWarnings.Length; i++)
+		{
+			g_MechanistIonWarnings.GetArray(i, warning);
+
+			int source = EntRefToEntIndex(warning.source);
+
+			if (!IsValidEntity(source) || GetTeam(source) == GetTeam(entity))
+				continue;
+
+			float x = position[0] - warning.center[0];
+			float y = position[1] - warning.center[1];
+			float radius = warning.radius + 32.0;
+
+			if (x * x + y * y > radius * radius)
+				continue;
+
+			threatened = true;
+
+			if (warning.expires > g_MechanistIonHoldUntil[entity])
+				g_MechanistIonHoldUntil[entity] = warning.expires;
+		}
+	}
+
+	if (!threatened && g_MechanistIonHoldUntil[entity] <= now)
+	{
+		g_MechanistIonHasGoal[entity] = false;
+		return false;
+	}
+
+	CClotBody npc = view_as<CClotBody>(entity);
+	npc.m_iTarget = 0;
+
+	if (g_MechanistLoopType[entity])
+		MechanistRobot_StopLoop(entity);
+
+	if (!threatened)
+	{
+		g_MechanistIonHasGoal[entity] = false;
+		MechanistRobot_SetMoving(entity, false);
+		return true;
+	}
+
+	if (g_MechanistIonNextReplan[entity] <= now || g_MechanistIonSeenRevision[entity] != g_MechanistIonRevision)
+	{
+		g_MechanistIonNextReplan[entity] = now + 0.35;
+		g_MechanistIonSeenRevision[entity] = g_MechanistIonRevision;
+		g_MechanistIonHasGoal[entity] = MechanistRobot_FindIonGoal(entity, position, g_MechanistIonGoal[entity]);
+
+		if (g_MechanistIonHasGoal[entity])
+		{
+			MechanistRobot_SetMoving(entity, true);
+			npc.SetGoalVector(g_MechanistIonGoal[entity], true);
+			return true;
+		}
+	}
+
+	MechanistRobot_SetMoving(entity, g_MechanistIonHasGoal[entity]);
+	return true;
+}
+//Anti Twirl ends here...
+
+//General anti-molestation against raids
+static bool MechanistRobot_IsRaidDamage(int entity)
+{
+	for (int depth = 0; depth < 3; depth++)
+	{
+		if (entity <= MaxClients || entity >= MAXENTITIES || !IsValidEntity(entity))
+			return false;
+
+		if (b_thisNpcIsARaid[entity] || EntRefToEntIndex(RaidBossActive) == entity)
+			return true;
+
+		int owner = -1;
+
+		if (HasEntProp(entity, Prop_Send, "m_hOwnerEntity"))
+			owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+		else if (HasEntProp(entity, Prop_Data, "m_hOwnerEntity"))
+			owner = GetEntPropEnt(entity, Prop_Data, "m_hOwnerEntity");
+
+		if (owner == entity)
+			return false;
+
+		entity = owner;
+	}
+
+	return false;
+}
+
+void MechanistRobotBase_ProtectFromRaidDamage(int victim, int attacker, int inflictor, float &damage)
+{
+	if (func_NPCThink[victim] != MechanistRobotBase_Think || damage <= 0.0)
+		return;
+
+	if (!MechanistRobot_IsRaidDamage(attacker) && !MechanistRobot_IsRaidDamage(inflictor))
+		return;
+
+	int health = GetEntProp(victim, Prop_Data, "m_iHealth");
+
+	if (health <= 0)
+		return;
+
+	//Reduce normal incoming damage by 50%, otherwise we are victims
+	if (damage < float(health))
+	{
+		damage *= 0.5;
+		return;
+	}
+
+	int maxHealth = ReturnEntityMaxHealth(victim);
+
+	if (maxHealth <= 0)
+		return;
+
+	//Some raids just molest npcs in one hit so we prevent that and make it 25% damage taken instead, kinda like therapy
+	float damageCap = float(maxHealth) * 0.25;
+
+	if (damage > damageCap)
+		damage = damageCap;
 }
 
 static void MechanistRobot_PlayIdleVoice(int entity)
@@ -704,15 +1065,22 @@ any MechanistRobotBase_Spawn(int client, float vecPos[3], float vecAng[3], int t
 	g_MechanistRobotOwner[npc.index] = IsValidClient(client) ? GetClientUserId(client) : 0;
 	g_MechanistRobotTier[npc.index] = tier;
 	g_MechanistRobotKind[npc.index] = kind;
+
 	g_MechanistRobotNextAttack[npc.index] = 0.0;
 	g_MechanistRobotNextThink[npc.index] = 0.0;
 	g_MechanistNextHealBeam[npc.index] = 0.0;
+	
 	g_MechanistLastVoice[npc.index] = -1;
 	g_MechanistMedicAttacker[npc.index] = INVALID_ENT_REFERENCE;
 	g_MechanistMedicThreatUntil[npc.index] = 0.0;
 	g_MechanistMedicUsingSaw[npc.index] = false;
 	g_MechanistNextSniperBeam[npc.index] = 0.0;
 	g_MechanistRobotHasOrder[npc.index] = false;
+
+	g_MechanistIonHoldUntil[npc.index] = 0.0;
+	g_MechanistIonNextReplan[npc.index] = 0.0;
+	g_MechanistIonSeenRevision[npc.index] = -1;
+	g_MechanistIonHasGoal[npc.index] = false;
 
 	if (kind == MechanistRobot_Medic)
 		func_NPCOnTakeDamage[npc.index] = MechanistRobot_MedicOnTakeDamage;
@@ -783,6 +1151,9 @@ void MechanistRobotBase_Think(int entity)
 	npc.m_flNextThinkTime = gameTime + 0.1;
 
 	int owner = GetClientOfUserId(g_MechanistRobotOwner[entity]);
+
+	if (MechanistRobot_DodgeIon(entity))
+		return;
 
 	if (g_MechanistRobotKind[entity] == MechanistRobot_Medic && MechanistRobot_MedicDefend(entity, owner))
 		return;
@@ -1346,6 +1717,19 @@ int MechanistRobotBase_GetOwnerClient(int entity)
 		return 0;
 
 	return GetClientOfUserId(g_MechanistRobotOwner[entity]);
+}
+
+void MechanistRobotBase_GetHudName(int entity, char[] buffer, int length)
+{
+	int kind = g_MechanistRobotKind[entity];
+
+	if (kind < 0 || kind >= MechanistRobot_Count)
+	{
+		strcopy(buffer, length, "Robot");
+		return;
+	}
+
+	MechanistRobotBase_GetName(kind, buffer, length);
 }
 
 //Clear on death.

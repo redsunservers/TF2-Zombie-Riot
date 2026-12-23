@@ -99,6 +99,7 @@ static char gGlow1;	//blue
 static bool PrecacheTwirl;
 void Twirl_OnMapStart_NPC()
 {
+	MechanistRobot_ResetIonWarnings();
 	PrecacheTwirl = false;
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Twirl");
@@ -278,6 +279,7 @@ methodmap Twirl < CClotBody
 	}
 	public void Ion_On_Loc(float Predicted_Pos[3], float Radius, float dmg, float Time, bool OwnIon = true)
 	{
+		MechanistRobot_WarnIon(this.index, Predicted_Pos, Radius, Time);
 		int color[4]; 
 		Ruina_Color(color, i_current_wave[this.index]);
 
@@ -2451,6 +2453,8 @@ static void Cosmic_Gaze(Twirl npc, int Target)
 	float EndLoc[3];
 	EndLoc = Laser.End_Point;
 
+	MechanistRobot_WarnIon(npc.index, EndLoc, fl_cosmic_gaze_radius, Windup + 0.72 + 0.6 + 0.25);
+
 	npc.m_flCosmicGazeDistance = GetVectorDistance(EndLoc, Start);
 	float Thickness = 15.0;
 	int color[4]; Ruina_Color(color, i_current_wave[npc.index]);
@@ -2636,6 +2640,7 @@ static Action Cosmic_Gaze_Tick(int iNPC)
 }
 static void Do_Cosmic_Gaze_Explosion(int client, float Loc[3])
 {
+	MechanistRobot_WarnIon(client, Loc, fl_cosmic_gaze_radius, 0.6);
 	float Radius = fl_cosmic_gaze_radius;
 
 	int create_center = Ruina_Create_Entity(Loc, 3.0, true);
@@ -3468,6 +3473,8 @@ static bool IonicFracture(Twirl npc)
 
 	float Origin[3]; GetAbsOrigin(npc.index, Origin); Origin[2]+=5.0;
 
+	MechanistRobot_WarnIon(npc.index, Origin, fl_ionic_fracture_detionation_radius, windup + charge_time + det_time);
+
 	int color[4]; Ruina_Color(color, i_current_wave[npc.index]);
 	TE_SetupBeamRingPoint(Origin, 0.0, fl_ionic_fracture_detionation_radius*2.0, g_Ruina_BEAM_Laser, g_Ruina_HALO_Laser, 0, 1, windup , 50.0, 0.75, color, 1, 0);
 	TE_SendToAll();
@@ -4206,6 +4213,7 @@ static Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &dam
 		float Radius = 350.0;
 		float Thickness = 6.0;
 		float VecSelfNpc[3]; WorldSpaceCenter(npc.index, VecSelfNpc);
+		MechanistRobot_WarnIon(npc.index, VecSelfNpc, Radius, 2.5);
 		TE_SetupBeamRingPoint(VecSelfNpc, Radius*2.0, 0.0, g_Ruina_BEAM_Laser, g_Ruina_HALO_Laser, 0, 1, 2.5, Thickness, 0.75, color, 1, 0);
 		TE_SendToAll();
 		TE_SetupBeamRingPoint(VecSelfNpc, Radius*2.0, Radius*2.0+0.5, g_Ruina_BEAM_Laser, g_Ruina_HALO_Laser, 0, 1, 2.5, Thickness, 0.1, color, 1, 0);
