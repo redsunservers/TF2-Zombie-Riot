@@ -333,6 +333,7 @@ public void Mechanist_OnMapStart()
 
 	PrecacheMechanistMusic();
 	MechanistRobotBase_ResetOrders();
+	MechanistRobot_ResetIonWarnings();
 	CreateTimer(0.25, Mechanist_PassiveTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 

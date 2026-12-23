@@ -99,7 +99,6 @@ static char gGlow1;	//blue
 static bool PrecacheTwirl;
 void Twirl_OnMapStart_NPC()
 {
-	MechanistRobot_ResetIonWarnings();
 	PrecacheTwirl = false;
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Twirl");
