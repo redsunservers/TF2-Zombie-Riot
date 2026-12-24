@@ -15,12 +15,15 @@ enum
 	MechanistRobot_Count
 };
 
+//Expand to also detect lasers/beams (same shit)
 enum struct MechanistIonWarning
 {
 	int source;
 	float center[3];
+	float end[3];
 	float radius;
 	float expires;
+	bool isBeam;
 }
 
 //Use different names than their internal ones so players don't get confused
@@ -205,6 +208,8 @@ static float g_MechanistIonNextReplan[MAXENTITIES];
 static int g_MechanistIonSeenRevision[MAXENTITIES];
 static bool g_MechanistIonHasGoal[MAXENTITIES];
 static float g_MechanistIonGoal[MAXENTITIES][3];
+static bool g_MechanistIonSpeedBoosted[MAXENTITIES];	//give some speed if it's an ion
+static float g_MechanistIonPreviousSpeed[MAXENTITIES];
 
 static void MechanistRobot_StopLoop(int entity)
 {
@@ -377,10 +382,8 @@ static float MechanistRobot_IonClearance(int entity, const float position[3])
 		if (!IsValidEntity(source) || GetTeam(source) == GetTeam(entity))
 			continue;
 
-		float x = position[0] - warning.center[0];
-		float y = position[1] - warning.center[1];
-		float distance = SquareRoot(x * x + y * y);
-		float current = distance - warning.radius;
+		//Need to update our current with the new laser shenanigans
+		float current = MechanistRobot_WarningDistance2D(warning, position) - warning.radius;
 
 		if (current < clearance)
 			clearance = current;
@@ -410,23 +413,17 @@ static bool MechanistRobot_IonPathClear(int entity, const float start[3], const 
 			continue;
 
 		float radius = warning.radius + 96.0;
-		float fromX = start[0] - warning.center[0];
-		float fromY = start[1] - warning.center[1];
 
-		if (fromX * fromX + fromY * fromY <= radius * radius)
+		if (MechanistRobot_WarningDistance2D(warning, start) <= radius)
 			continue;
 
-		float projection = -(fromX * dx + fromY * dy) / lengthSquared;
+		float pathDistance;
+		if (warning.isBeam)
+			pathDistance = MechanistRobot_SegmentDistance2D(start, end, warning.center, warning.end);
+		else
+			pathDistance = MechanistRobot_PointSegmentDistance2D(warning.center, start, end);
 
-		if (projection < 0.0)
-			projection = 0.0;
-		else if (projection > 1.0)
-			projection = 1.0;
-
-		float closestX = fromX + dx * projection;
-		float closestY = fromY + dy * projection;
-
-		if (closestX * closestX + closestY * closestY <= radius * radius)
+		if (pathDistance <= radius)
 			return false;
 	}
 
@@ -479,8 +476,44 @@ static bool MechanistRobot_FindIonGoal(int entity, const float start[3], float g
 			if (area == NULL_AREA || (area.GetAttributes() & NAV_MESH_AVOID))
 				continue;
 
+			//have to do it differently in-case maps have shit nav
+			float corner[3];
+			area.GetCorner(NORTH_WEST, corner);
+
+			float minX = corner[0];
+			float maxX = corner[0];
+			float minY = corner[1];
+			float maxY = corner[1];
+
+			for (NavCornerType index = NORTH_WEST; index < NUM_CORNERS; index++)
+			{
+				area.GetCorner(index, corner);
+
+				if (corner[0] < minX)
+					minX = corner[0];
+				if (corner[0] > maxX)
+					maxX = corner[0];
+				if (corner[1] < minY)
+					minY = corner[1];
+				if (corner[1] > maxY)
+					maxY = corner[1];
+			}
+
 			float candidate[3];
-			area.GetCenter(candidate);
+			candidate[0] = sample[0];
+			candidate[1] = sample[1];
+
+			if (candidate[0] < minX)
+				candidate[0] = minX;
+			else if (candidate[0] > maxX)
+				candidate[0] = maxX;
+
+			if (candidate[1] < minY)
+				candidate[1] = minY;
+			else if (candidate[1] > maxY)
+				candidate[1] = maxY;
+
+			candidate[2] = area.GetZ(candidate[0], candidate[1]);
 
 			if (FloatAbs(candidate[2] - start[2]) > 48.0)
 				continue;
@@ -523,6 +556,28 @@ static bool MechanistRobot_FindIonGoal(int entity, const float start[3], float g
 	return found;
 }
 
+static void MechanistRobot_SetIonDodgeSpeed(int entity, bool boosted)
+{
+	CClotBody npc = view_as<CClotBody>(entity);
+
+	//bots are slow as shit so even if they can hypothetically dodge them, most of the time they won't be able to because of their speed
+	if (boosted && !g_MechanistIonSpeedBoosted[entity])
+	{
+		g_MechanistIonPreviousSpeed[entity] = npc.m_flSpeed;
+		npc.m_flSpeed *= 1.5;
+		g_MechanistIonSpeedBoosted[entity] = true;
+	}
+	else if (!boosted && g_MechanistIonSpeedBoosted[entity])
+	{
+		float boostedSpeed = g_MechanistIonPreviousSpeed[entity] * 1.5;
+
+		if (FloatAbs(npc.m_flSpeed - boostedSpeed) < 0.01)
+			npc.m_flSpeed = g_MechanistIonPreviousSpeed[entity];
+
+		g_MechanistIonSpeedBoosted[entity] = false;
+	}
+}
+
 static bool MechanistRobot_DodgeIon(int entity)
 {
 	MechanistRobot_PruneIonWarnings();
@@ -532,6 +587,7 @@ static bool MechanistRobot_DodgeIon(int entity)
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", position);
 
 	bool threatened = false;
+	bool ionThreatened = false;
 	MechanistIonWarning warning;
 
 	if (g_MechanistIonWarnings != null)
@@ -545,19 +601,24 @@ static bool MechanistRobot_DodgeIon(int entity)
 			if (!IsValidEntity(source) || GetTeam(source) == GetTeam(entity))
 				continue;
 
-			float x = position[0] - warning.center[0];
-			float y = position[1] - warning.center[1];
 			float radius = warning.radius + 96.0;
 
-			if (x * x + y * y > radius * radius)
+			if (MechanistRobot_WarningDistance2D(warning, position) > radius)
 				continue;
 
 			threatened = true;
+
+			if (!warning.isBeam)
+				ionThreatened = true;
+
+			if (warning.isBeam && g_MechanistIonNextReplan[entity] <= now)
 
 			if (warning.expires > g_MechanistIonHoldUntil[entity])
 				g_MechanistIonHoldUntil[entity] = warning.expires;
 		}
 	}
+
+	MechanistRobot_SetIonDodgeSpeed(entity, ionThreatened);
 
 	if (!threatened && g_MechanistIonHoldUntil[entity] <= now)
 	{
@@ -597,6 +658,101 @@ static bool MechanistRobot_DodgeIon(int entity)
 }
 //Anti Twirl ends here...
 
+//Anti Laser, we want bots to be even smarter and to dodge lasers on their own without just standing there and taking it
+void MechanistRobot_WarnBeam(int source, const float start[3], const float end[3], float radius, float delay)
+{
+	if (!IsValidEntity(source) || radius <= 0.0 || delay <= 0.0)
+		return;
+
+	if (g_MechanistIonWarnings == null)
+		g_MechanistIonWarnings = new ArrayList(sizeof(MechanistIonWarning));
+
+	MechanistIonWarning warning;
+	warning.source = EntIndexToEntRef(source);
+	warning.center[0] = start[0];
+	warning.center[1] = start[1];
+	warning.center[2] = start[2];
+	warning.end[0] = end[0];
+	warning.end[1] = end[1];
+	warning.end[2] = end[2];
+	warning.radius = radius;
+	warning.expires = GetGameTime() + delay + 0.15;
+	warning.isBeam = true;
+
+	g_MechanistIonWarnings.PushArray(warning);
+	g_MechanistIonRevision++;
+}
+
+static float MechanistRobot_PointSegmentDistance2D(const float point[3], const float start[3], const float end[3])
+{
+	float dx = end[0] - start[0];
+	float dy = end[1] - start[1];
+	float lengthSquared = dx * dx + dy * dy;
+
+	if (lengthSquared < 0.001)
+	{
+		float x = point[0] - start[0];
+		float y = point[1] - start[1];
+		return SquareRoot(x * x + y * y);
+	}
+
+	float projection = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / lengthSquared;
+
+	if (projection < 0.0)
+		projection = 0.0;
+	else if (projection > 1.0)
+		projection = 1.0;
+
+	float x = point[0] - (start[0] + projection * dx);
+	float y = point[1] - (start[1] + projection * dy);
+	return SquareRoot(x * x + y * y);
+}
+
+static float MechanistRobot_SegmentDistance2D(const float firstStart[3], const float firstEnd[3], const float secondStart[3], const float secondEnd[3])
+{
+	float ax = firstEnd[0] - firstStart[0];
+	float ay = firstEnd[1] - firstStart[1];
+	float bx = secondEnd[0] - secondStart[0];
+	float by = secondEnd[1] - secondStart[1];
+	float cross = ax * by - ay * bx;
+
+	if (FloatAbs(cross) > 0.0001)
+	{
+		float dx = secondStart[0] - firstStart[0];
+		float dy = secondStart[1] - firstStart[1];
+		float first = (dx * by - dy * bx) / cross;
+		float second = (dx * ay - dy * ax) / cross;
+
+		if (first >= 0.0 && first <= 1.0 && second >= 0.0 && second <= 1.0)
+			return 0.0;
+	}
+
+	float distance = MechanistRobot_PointSegmentDistance2D(firstStart, secondStart, secondEnd);
+	float candidate = MechanistRobot_PointSegmentDistance2D(firstEnd, secondStart, secondEnd);
+	if (candidate < distance)
+		distance = candidate;
+
+	candidate = MechanistRobot_PointSegmentDistance2D(secondStart, firstStart, firstEnd);
+	if (candidate < distance)
+		distance = candidate;
+
+	candidate = MechanistRobot_PointSegmentDistance2D(secondEnd, firstStart, firstEnd);
+	if (candidate < distance)
+		distance = candidate;
+
+	return distance;
+}
+
+static float MechanistRobot_WarningDistance2D(MechanistIonWarning warning, const float position[3])
+{
+	if (warning.isBeam)
+		return MechanistRobot_PointSegmentDistance2D(position, warning.center, warning.end);
+
+	float x = position[0] - warning.center[0];
+	float y = position[1] - warning.center[1];
+	return SquareRoot(x * x + y * y);
+}
+
 //General anti-molestation against raids
 static bool MechanistRobot_IsRaidDamage(int entity)
 {
@@ -630,7 +786,14 @@ void MechanistRobotBase_ProtectFromRaidDamage(int victim, int attacker, int infl
 		return;
 
 	if (!MechanistRobot_IsRaidDamage(attacker) && !MechanistRobot_IsRaidDamage(inflictor))
+	{
+		//give them some lms resis
+		int owner = GetClientOfUserId(g_MechanistRobotOwner[victim]);
+		if (LastMann && !IsValidEntity(EntRefToEntIndex(RaidBossActive)) && IsValidClient(owner) && IsPlayerAlive(owner) && dieingstate[owner] == 0 && TeutonType[owner] == TEUTON_NONE && Mechanist_IsEquipped(owner))
+			damage *= 0.75;
+
 		return;
+	}
 
 	int health = GetEntProp(victim, Prop_Data, "m_iHealth");
 
@@ -1081,6 +1244,8 @@ any MechanistRobotBase_Spawn(int client, float vecPos[3], float vecAng[3], int t
 	g_MechanistIonNextReplan[npc.index] = 0.0;
 	g_MechanistIonSeenRevision[npc.index] = -1;
 	g_MechanistIonHasGoal[npc.index] = false;
+	g_MechanistIonSpeedBoosted[npc.index] = false;
+	g_MechanistIonPreviousSpeed[npc.index] = 0.0;
 
 	if (kind == MechanistRobot_Medic)
 		func_NPCOnTakeDamage[npc.index] = MechanistRobot_MedicOnTakeDamage;
@@ -1130,6 +1295,24 @@ void MechanistRobotBase_Think(int entity)
 	CClotBody npc = view_as<CClotBody>(entity);
 	float gameTime = GetGameTime(entity);
 
+	int owner = GetClientOfUserId(g_MechanistRobotOwner[entity]);
+	float remaining = Mechanist_AcceleratedThinkingRemaining(owner);
+
+	if (remaining > 0.0)
+	{
+		if (!HasSpecificBuff(entity, "Accelerated Thinking"))
+		{
+			ApplyStatusEffect(0, entity, "Accelerated Thinking", remaining);
+
+			char debuffs[64], buffs[64];
+			StatusEffects_HudHurt(entity, entity, debuffs, buffs, sizeof(debuffs), 0);
+		}
+	}
+	else
+	{
+		RemoveSpecificBuff(entity, "Accelerated Thinking");
+	}
+
 	if (g_MechanistLoopType[entity] && g_MechanistLoopUntil[entity] <= gameTime)
 		MechanistRobot_StopLoop(entity);
 
@@ -1149,8 +1332,6 @@ void MechanistRobotBase_Think(int entity)
 		return;
 
 	npc.m_flNextThinkTime = gameTime + 0.1;
-
-	int owner = GetClientOfUserId(g_MechanistRobotOwner[entity]);
 
 	if (MechanistRobot_DodgeIon(entity))
 		return;
@@ -1717,19 +1898,6 @@ int MechanistRobotBase_GetOwnerClient(int entity)
 		return 0;
 
 	return GetClientOfUserId(g_MechanistRobotOwner[entity]);
-}
-
-void MechanistRobotBase_GetHudName(int entity, char[] buffer, int length)
-{
-	int kind = g_MechanistRobotKind[entity];
-
-	if (kind < 0 || kind >= MechanistRobot_Count)
-	{
-		strcopy(buffer, length, "Robot");
-		return;
-	}
-
-	MechanistRobotBase_GetName(kind, buffer, length);
 }
 
 //Clear on death.

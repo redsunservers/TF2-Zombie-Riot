@@ -2169,6 +2169,8 @@ void SensalInitiateLaserAttack(int entity, float VectorTarget[3], float VectorSt
 	TE_SetupBeamPoints(VectorStart, VectorTarget, Shared_BEAM_Glow, 0, 0, 0, 0.7, ClampBeamWidth(diameter * 0.1), ClampBeamWidth(diameter * 0.1), 0, 0.5, glowColor, 0);
 	TE_SendToAll(0.0);
 
+	MechanistRobot_WarnBeam(entity, VectorStart, VectorTarget, float(SENSAL_LASER_THICKNESS) * 1.415, GetTickInterval() * 50.0 + 0.35);
+
 	DataPack pack = new DataPack();
 	pack.WriteCell(EntIndexToEntRef(entity));
 	pack.WriteFloat(VectorTarget[0]);
