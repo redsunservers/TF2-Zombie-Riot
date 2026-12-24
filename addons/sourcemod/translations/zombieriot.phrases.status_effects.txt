@@ -4213,4 +4213,12 @@
 		"en"	"Increases Damage Taken by 20％"
 		"ko"	"대상이 받는 피해가 20％ 증가합니다."
 	}
+	"Accelerated Thinking"
+	{
+		"en"	"Accelerated Thinking"
+	}
+	"Accelerated Thinking Desc"
+	{
+		"en"	"Increases your robot's movement speed and attackspeed by 100%."
+	}
 }

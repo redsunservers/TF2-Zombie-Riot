@@ -837,6 +837,25 @@ public Action Mechanist_JetpackTimer(Handle timer, DataPack pack)
 	return Plugin_Continue;
 }
 
+//this'll be used for the very very short bot buff
+float Mechanist_AcceleratedThinkingRemaining(int client)
+{
+	if (!IsValidClient(client) || !IsPlayerAlive(client) || !Mechanist_IsEquipped(client))
+		return 0.0;
+
+	float remaining = g_MechanistJetpackUntil[client] - GetGameTime();
+
+	if (remaining <= 0.0)
+		return 0.0;
+
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+
+	if (weapon <= MaxClients || !IsValidEntity(weapon) || EntityFuncAttack[weapon] != Mechanist_WrenchAttack)
+		return 0.0;
+
+	return remaining;
+}
+
 public void Mechanist_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int zr_custom_damage)
 {
 	if (!Mechanist_IsEquipped(attacker))
