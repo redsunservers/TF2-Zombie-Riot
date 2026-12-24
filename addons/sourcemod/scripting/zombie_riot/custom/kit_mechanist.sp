@@ -522,7 +522,7 @@ bool Mechanist_TryShieldFromMedicCall(int client)
 	}
 
 	g_MechanistShieldUntil[client] = gameTime + 5.0;
-	g_MechanistShieldCooldown[client] = gameTime + 30.0;
+	g_MechanistShieldCooldown[client] = gameTime + (30.0 * CooldownReductionAmount(client));
 
 	Mechanist_StartShieldVisual(client, weapon);
 
@@ -720,7 +720,7 @@ static void Mechanist_TryJetpack(int client, int weapon)
 		return;
 	}
 
-	g_MechanistJetpackCooldown[client] = gameTime + 20.0;
+	g_MechanistJetpackCooldown[client] = gameTime + (20.0 * CooldownReductionAmount(client));
 	g_MechanistJetpackUntil[client] = gameTime + 2.5;
 	g_MechanistJetpackSpoken[client] = false;
 

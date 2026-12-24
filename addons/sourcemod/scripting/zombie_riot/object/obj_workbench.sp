@@ -399,5 +399,5 @@ static void MechanistWorkbench_BuildRobot(int client, int building, int robot)
 // Something for Rogue.
 int MechanistWorkbench_GetRobotLimit()
 {
-	return MECHANIST_ROBOT_LIMIT + Rogue_Barracks_BonusSupply();
+	return MECHANIST_ROBOT_LIMIT + (Rogue_Barracks_BonusSupply() * 2);
 }
