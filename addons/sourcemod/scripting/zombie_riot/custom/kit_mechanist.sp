@@ -868,6 +868,15 @@ int Mechanist_GetScrap(int client)
 
 int Mechanist_GetScrapPerHit(int client)
 {
+	int tier = Mechanist_GetTier(client);
+
+	if (tier >= 9)
+		return 4;
+
+	if (tier >= 6)
+		return 3;
+
+	if (tier >= 3)
 	if (Mechanist_GetTier(client) >= 3)
 		return 2;
 
@@ -1097,7 +1106,6 @@ void Mechanist_OnRobotRaidDamage(int victim, int attacker, int inflictor, float 
 		return;
 
 	Mechanist_EnsureStateOwner(owner);
-	g_MechanistScrap[owner] += Mechanist_GetScrapPerHit(owner);
 }
 
 int Mechanist_GetPriorityHudRobot(int client)
