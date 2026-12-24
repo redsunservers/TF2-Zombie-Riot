@@ -1193,11 +1193,29 @@ public Action Mechanist_PassiveTimer(Handle timer)
 		}
 
 		int robot = Mechanist_GetPriorityHudRobot(client);
-
-		if (robot != -1 && !SkillTree_InMenu(client))
+		int raid = EntRefToEntIndex(RaidBossActive);
+		
+		if (IsValidEntity(raid))
 		{
-			i_HudVictimToDisplay[client] = EntIndexToEntRef(robot);
-			b_DisplayDamageHud[client][0] = true;
+			if (robot != -1 && !SkillTree_InMenu(client))
+			{
+				i_HudVictimToDisplay[client] = EntIndexToEntRef(robot);
+				b_DisplayDamageHud[client][0] = true;
+			}
+		}
+		else
+		{
+			int current = EntRefToEntIndex(i_HudVictimToDisplay[client]);
+		
+			if (MechanistRobotBase_IsOwnedRobot(client, current))
+			{
+				i_HudVictimToDisplay[client] = INVALID_ENT_REFERENCE;
+				b_DisplayDamageHud[client][0] = false;
+				f_RepeatShowHudFor[client] = 0.0;
+			}
+		
+			if (robot != -1 && !SkillTree_InMenu(client))
+				Mechanist_DisplayRobotHealth(client, robot);
 		}
 	}
 
