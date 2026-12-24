@@ -1377,6 +1377,10 @@ public Action NPC_OnTakeDamage(int victim, int &attacker, int &inflictor, float 
 	}
 #endif
 	
+	#if defined ZR
+		MechanistRobotBase_ProtectFromRaidDamage(victim, attacker, inflictor, damage);
+	#endif
+
 	Npcs_AddToAssist(attacker, weapon, victim);
 	//LogEntryInvicibleTest(victim, attacker, damage, 21);
 	OnTakeDamageBleedNpc(victim, attacker, inflictor, damage, damagetype, weapon, damagePosition, GameTime);
@@ -1862,14 +1866,6 @@ stock bool Calculate_And_Display_HP_Hud(int attacker, bool ToAlternative = false
 		victim = EntRefToEntIndexFast(i_HudVictimToDisplay[attacker]);
 	else
 		victim = EntRefToEntIndexFast(i_HudVictimToDisplay2[attacker]);
-	#if defined ZR
-		if (!ToAlternative)
-		{
-			int robot = Mechanist_GetPriorityHudRobot(attacker);
-			if (robot != -1)
-				victim = robot;
-		}
-	#endif
 		
 	if(!IsValidEntity(victim) || !b_ThisWasAnNpc[victim])
 	{
@@ -2480,6 +2476,48 @@ stock bool Calculate_And_Display_HP_Hud(int attacker, bool ToAlternative = false
 #endif
 */
 }
+
+#if defined ZR
+void Mechanist_DisplayRobotHealth(int client, int robot)
+{
+	if (!IsValidClient(client) || robot <= MaxClients || !IsValidEntity(robot))
+		return;
+
+	int health = GetEntProp(robot, Prop_Data, "m_iHealth");
+	int maxHealth = ReturnEntityMaxHealth(robot);
+
+	if (maxHealth <= 0)
+		return;
+
+	char robotName[64], healthText[64], maxHealthText[64];
+	NPC_GetNameById(i_NpcInternalId[robot], robotName, sizeof(robotName));
+
+	IntToString(health, healthText, sizeof(healthText));
+	IntToString(maxHealth, maxHealthText, sizeof(maxHealthText));
+
+	int offset = health < 0 ? 1 : 0;
+	ThousandString(healthText[offset], sizeof(healthText) - offset);
+
+	offset = maxHealth < 0 ? 1 : 0;
+	ThousandString(maxHealthText[offset], sizeof(maxHealthText) - offset);
+
+	int red, green, blue;
+	DisplayRGBHealthValue(health, maxHealth, red, green, blue);
+
+	float hudX = -1.0 + f_HurtHudOffsetY[client];
+	float hudY = ZR_DEFAULT_HUD_OFFSET + f_HurtHudOffsetX[client];
+
+	int target = EntRefToEntIndex(i_HudVictimToDisplay[client]);
+
+	if (f_RepeatShowHudFor[client] > GetGameTime() && target > 0 && IsValidEntity(target))
+	{
+		hudY += 0.17;
+	}
+
+	SetHudTextParams(hudX, hudY, 0.35, red, green, blue, 255, 0, 0.01, 0.01);
+	ShowSyncHudText(client, SyncHudRaid, "%T\n%s / %s HP", robotName, client, healthText, maxHealthText);
+}
+#endif
 
 #if !defined RTS
 stock void ResetDamageHud(int client)
