@@ -371,7 +371,7 @@ public void Mechanist_OnEnhance(int client, Item item)
 
 	if (g_MechanistScrap[client] == 0)
 	{
-		g_MechanistScrap[client] += 50;
+		g_MechanistScrap[client] += 100;
 	}
 }
 
