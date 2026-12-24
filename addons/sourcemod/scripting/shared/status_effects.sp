@@ -215,6 +215,7 @@ void InitStatusEffects()
 	
 #if defined ZR
 	StatusEffects_BlackOak();
+	StatusEffects_MechanistAcceleratedThinking();
 #endif
 	
 	StatusEffects_TeslarStick();
@@ -12494,3 +12495,65 @@ static void NothingThereSpawn(int victim, StatusEffect Apply_MasterStatusEffect,
 	NPC_CreateByName("npc_nothing_there", -1, pos, ang, TFTeam_Red);
 #endif
 }
+
+#if defined ZR
+void StatusEffects_MechanistAcceleratedThinking()
+{
+	StatusEffect data;
+	data.Blank();
+
+	strcopy(data.BuffName, sizeof(data.BuffName), "Accelerated Thinking");
+	strcopy(data.HudDisplay, sizeof(data.HudDisplay), "AT");
+	strcopy(data.AboveEnemyDisplay, sizeof(data.AboveEnemyDisplay), "");
+
+	data.MovementspeedModif = 2.0;
+	data.AttackspeedBuff = 0.5;
+	data.Positive = true;
+	data.ShouldScaleWithPlayerCount = false;
+	data.Slot = 0;
+	data.SlotPriority = 0;
+	data.OnBuffStarted = MechanistThinking_SmokeStart;
+	data.OnBuffEndOrDeleted = MechanistThinking_SmokeEnd;
+
+	StatusEffect_AddGlobal(data);
+}
+#endif
+
+#if defined ZR
+static void MechanistThinking_SmokeStart(int victim, StatusEffect master, E_StatusEffect effect)
+{
+	if (victim <= MaxClients || !IsValidEntity(victim))
+		return;
+
+	int position = E_AL_StatusEffects[victim].FindValue(effect.BuffIndex, E_StatusEffect::BuffIndex);
+	if (position == -1)
+		return;
+
+	CClotBody npc = view_as<CClotBody>(victim);
+	float headPos[3], headAng[3];
+
+	if (!npc.GetAttachment("head", headPos, headAng))
+	{
+		LogError("Accelerated Thinking: %d has no head attachment", victim);
+		return;
+	}
+
+	int particle = ParticleEffectAt_Parent(headPos, "unusual_smoking", victim, "head");
+	if (particle == -1)
+	{
+		LogError("Accelerated Thinking: failed to create smoke effect for %d", victim);
+		return;
+	}
+
+	effect.WearableUse = EntIndexToEntRef(particle);
+	E_AL_StatusEffects[victim].SetArray(position, effect);
+}
+
+static void MechanistThinking_SmokeEnd(int victim, StatusEffect master, E_StatusEffect effect)
+{
+	int particle = EntRefToEntIndex(effect.WearableUse);
+
+	if (particle > MaxClients && IsValidEntity(particle))
+		RemoveEntity(particle);
+}
+#endif
