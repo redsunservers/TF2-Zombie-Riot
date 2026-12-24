@@ -878,6 +878,8 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 								npc.m_flAttackHappens = gameTime + 1.95;	// When to go boom
 								npc.m_iGunType = 3;
 
+								MechanistRobot_WarnIon(npc.index, vecMe, 450.0, 2.2);
+
 								if(IsValidEntity(npc.m_iWearable3))
 									RemoveEntity(npc.m_iWearable3);
 								

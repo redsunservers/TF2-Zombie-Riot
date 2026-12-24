@@ -1716,6 +1716,11 @@ float extra_pillar_size = 1.0)
 
 		Range += (float(Repeats) * 10.0);
 		Range += 10.0;
+
+		//This might be giga expensive
+		if (func_NPCThink[entity] == view_as<Function>(Internal_ClotThink))
+			MechanistRobot_WarnIon(entity, origin_altered, Range, delay + (delay_PerPillar * float(Repeats)) + 0.1);
+
 		Silvester_TE_Used += 1;
 		if(Silvester_TE_Used > 31)
 		{
