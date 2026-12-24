@@ -47,16 +47,42 @@ static any Workbench_ClotSummon(int client, float vecPos[3], float vecAng[3])
 
 public bool Workbench_CanBuild(int client, int &count, int &maxcount)
 {
-	if (client == 0)
-		return true;
+	count = 0;
+	maxcount = 0;
 
-	if (!Mechanist_IsEquipped(client))
-	{
-		maxcount = 0;
+	if (!IsValidClient(client) || !Mechanist_IsEquipped(client))
 		return false;
+
+	maxcount = 1;
+
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "obj_building")) != -1)
+	{
+		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") != client)
+			continue;
+
+		if (view_as<ObjectGeneric>(entity).SentryBuilding)
+			count++;
 	}
 
-	return ObjectGeneric_CanBuild(client, count, maxcount);
+	return count == 0;
+}
+
+bool Workbench_OwnerHasWorkbench(int client)
+{
+	int workbenchId = NPC_GetByPlugin("obj_workbench");
+	if (workbenchId == -1)
+		return false;
+
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "obj_building")) != -1)
+	{
+		if (i_NpcInternalId[entity] == workbenchId
+			&& GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client)
+			return true;
+	}
+
+	return false;
 }
 
 methodmap WorkbenchObject < ObjectGeneric
@@ -65,6 +91,9 @@ methodmap WorkbenchObject < ObjectGeneric
 	{
 		WorkbenchObject npc = view_as<WorkbenchObject>(ObjectGeneric(client, vecPos, vecAng, WORKBENCH_MODEL, "1.0", "150", {24.0, 24.0, 48.0}));
 
+		if (client > 0 && client <= MaxClients)
+			i_PlayerToCustomBuilding[client] = EntIndexToEntRef(npc.index);
+		npc.SentryBuilding = true;
 		npc.FuncCanBuild = Workbench_CanBuild;
 		npc.FuncShowInteractHud = Workbench_ShowInteractHud;
 		func_NPCInteract[npc.index] = Workbench_Interact;

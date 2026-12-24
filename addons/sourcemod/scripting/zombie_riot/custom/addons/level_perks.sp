@@ -333,6 +333,16 @@ void LevelPerks_BuildOverride(int client, Function func, bool &allowed, int &cou
 	if(func != ObjectGeneric_CanBuildSentry && func != ObjectTinkerAnvil_CanBuild && func != ObjectTinkerGrill_CanBuild && func != ObjectTinkerBrew_CanBuild)
 		return;
 
+	if (Workbench_OwnerHasWorkbench(client))
+	{
+		allowed = false;
+
+		if (maxcount > 0)
+			count = maxcount;
+
+		return;
+	}
+
 	if(allowed || maxcount != 1 || count < 1)
 		return;
 
