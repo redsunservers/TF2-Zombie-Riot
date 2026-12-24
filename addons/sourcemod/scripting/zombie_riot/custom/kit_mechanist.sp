@@ -361,6 +361,20 @@ bool Mechanist_IsEquipped(int client)
 	return g_MechanistEquipped[client];
 }
 
+//In the event where we get money but no enemies to fight to collect our scrap (Boss Rush, Gladiator Arena, etc.) we should just get it for papping
+public void Mechanist_OnEnhance(int client, Item item)
+{
+	if (!IsValidClient(client))
+		return;
+
+	Mechanist_EnsureStateOwner(client);
+
+	if (g_MechanistScrap[client] == 0)
+	{
+		g_MechanistScrap[client] += 50;
+	}
+}
+
 //I wonder what LMS that could be...
 void PrecacheMechanistMusic()
 {
@@ -625,12 +639,18 @@ public void Mechanist_ShieldTakeDamage(int victim, int &attacker, int &inflictor
 
 	Mechanist_ShowParryBeam(victim, attacker);
 
-	float stunTime = 3.0;
-
+	//Let his shield do more in lms against a raid, he deserves it
 	if (attacker > MaxClients && b_thisNpcIsARaid[attacker])
-		stunTime = 1.0;
-
-	FreezeNpcInTime(attacker, stunTime);
+	{
+		if (LastMann)
+			FreezeNpcInTime(attacker, 3.0, true);
+		else
+			FreezeNpcInTime(attacker, 1.0);
+	}
+	else
+	{
+		FreezeNpcInTime(attacker, 3.0);
+	}
 	EmitSoundToClient(victim, "items/powerup_pickup_reflect.wav");
 	PrintHintText(victim, "Parried!");
 }
