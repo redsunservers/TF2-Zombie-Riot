@@ -3452,6 +3452,10 @@ for(int entitycount; entitycount<i_MaxcountHomingMagicShot; entitycount++)
 #if defined ZR || defined RPG
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
+	#if defined ZR
+		if (condition == TFCond_Dazed)
+			Mechanist_ClearJetpackStun(client);
+	#endif
 	if(condition == TFCond_Cloaked)
 	{
 		TF2_RemoveCondition(client, TFCond_Cloaked);

@@ -705,6 +705,7 @@ static void Mechanist_TryJetpack(int client, int weapon)
 	g_MechanistJetpackSpoken[client] = false;
 
 	Mechanist_StartJetpackVisual(client, weapon);
+	Mechanist_ClearJetpackStun(client);
 	EmitSoundToAll(MECHANIST_JETPACK_SOUND, client, SNDCHAN_AUTO, SNDLEVEL_NORMAL, SND_NOFLAGS, 0.5);
 
 	ApplyTempAttrib(weapon, 107, 2.0, 2.5);
@@ -742,6 +743,24 @@ static void Mechanist_StartJetpackVisual(int client, int weapon)
 
 		Mechanist_TrackAbilityVisual(client, weapon, particle, false);
 	}
+}
+
+//begone with your chuddy stuns
+void Mechanist_ClearJetpackStun(int client)
+{
+	if (!IsValidClient(client) || !IsPlayerAlive(client) || !Mechanist_IsEquipped(client))
+		return;
+
+	if (g_MechanistJetpackUntil[client] <= GetGameTime())
+		return;
+
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+
+	if (weapon <= MaxClients || !IsValidEntity(weapon) || EntityFuncAttack[weapon] != Mechanist_WrenchAttack)
+		return;
+
+	if (TF2_IsPlayerInCondition(client, TFCond_Dazed))
+		TF2_RemoveCondition(client, TFCond_Dazed);
 }
 
 public Action Mechanist_JetpackTimer(Handle timer, DataPack pack)
