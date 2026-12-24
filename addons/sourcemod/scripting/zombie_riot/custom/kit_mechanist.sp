@@ -728,7 +728,7 @@ static void Mechanist_TryJetpack(int client, int weapon)
 	Mechanist_ClearJetpackStun(client);
 	EmitSoundToAll(MECHANIST_JETPACK_SOUND, client, SNDCHAN_AUTO, SNDLEVEL_NORMAL, SND_NOFLAGS, 0.5);
 
-	ApplyTempAttrib(weapon, 107, LastMann ? 2.25 : 2, 2.5);
+	ApplyTempAttrib(weapon, 107, LastMann ? 2.25 : 2.0, 2.5);
 	ApplyTempAttrib(weapon, Attrib_TauntRangeValue, 600.0, 2.5);
 
 	DataPack pack;
