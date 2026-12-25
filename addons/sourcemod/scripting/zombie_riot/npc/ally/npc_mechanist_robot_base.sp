@@ -24,6 +24,8 @@ enum struct MechanistIonWarning
 	float radius;
 	float expires;
 	bool isBeam;
+	bool isMovingBeam;
+	int movingBeamId;
 }
 
 //Use different names than their internal ones so players don't get confused
@@ -200,8 +202,8 @@ static bool g_MechanistMedicUsingSaw[MAXENTITIES];
 static float g_MechanistNextSniperBeam[MAXENTITIES];
 
 //Anti Twirl.
-static ArrayList g_MechanistIonWarnings;
-static int g_MechanistIonRevision;
+ArrayList g_MechanistIonWarnings;
+int g_MechanistIonRevision;
 
 static float g_MechanistIonHoldUntil[MAXENTITIES];
 static float g_MechanistIonNextReplan[MAXENTITIES];
@@ -210,6 +212,8 @@ static bool g_MechanistIonHasGoal[MAXENTITIES];
 static float g_MechanistIonGoal[MAXENTITIES][3];
 static bool g_MechanistIonSpeedBoosted[MAXENTITIES];	//give some speed if it's an ion
 static float g_MechanistIonPreviousSpeed[MAXENTITIES];
+
+#include "npc_mechanist_laser_base.sp"
 
 static void MechanistRobot_StopLoop(int entity)
 {
@@ -341,6 +345,9 @@ void MechanistRobot_WarnIon(int source, const float center[3], float radius, flo
 	warning.center[2] = center[2];
 	warning.radius = radius;
 	warning.expires = GetGameTime() + delay + 0.15;
+	warning.isBeam = false;
+	warning.isMovingBeam = false;
+    warning.movingBeamId = 0;
 
 	g_MechanistIonWarnings.PushArray(warning);
 	g_MechanistIonRevision++;
@@ -611,8 +618,6 @@ static bool MechanistRobot_DodgeIon(int entity)
 			if (!warning.isBeam)
 				ionThreatened = true;
 
-			if (warning.isBeam && g_MechanistIonNextReplan[entity] <= now)
-
 			if (warning.expires > g_MechanistIonHoldUntil[entity])
 				g_MechanistIonHoldUntil[entity] = warning.expires;
 		}
@@ -677,6 +682,8 @@ void MechanistRobot_WarnBeam(int source, const float start[3], const float end[3
 	warning.end[2] = end[2];
 	warning.radius = radius;
 	warning.expires = GetGameTime() + delay + 0.15;
+	warning.isMovingBeam = false;
+    warning.movingBeamId = 0;
 	warning.isBeam = true;
 
 	g_MechanistIonWarnings.PushArray(warning);
