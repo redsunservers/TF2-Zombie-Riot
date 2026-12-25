@@ -2474,6 +2474,7 @@ static Action Cosmic_Gaze_Tick(int iNPC)
 		npc.m_flCosmicGazeTimer = GameTime + (npc.Anger ? 45.0 : 60.0);
 		if(b_tripple_raid)
 			npc.m_flCosmicGazeTimer = GameTime + (npc.Anger ? 60.0 : 90.0);
+		MechanistRobot_EndMovingBeam(npc.index, 2);
 		SDKUnhook(npc.index, SDKHook_Think, Cosmic_Gaze_Tick);
 		f_NpcTurnPenalty[npc.index] = 1.0;
 		npc.m_flSpeed = fl_npc_basespeed;
@@ -2543,6 +2544,15 @@ static Action Cosmic_Gaze_Tick(int iNPC)
 				WorldSpaceCenter(npc.index, Eye_Loc);
 				
 				Laser.DoForwardTrace_Custom(Angles, Eye_Loc, fl_cosmic_gaze_range);
+
+				if (Laser.trace_hit)
+				{
+					MechanistRobot_WarnMovingBeam(npc.index, 2, Laser.Start_Point, Laser.End_Point, Radius * 1.415, 0.3);
+				}
+				else
+				{
+					MechanistRobot_EndMovingBeam(npc.index, 2);
+				}
 				
 				EndLoc = Laser.End_Point;
 
@@ -2611,6 +2621,7 @@ static Action Cosmic_Gaze_Tick(int iNPC)
 		}
 		else if(npc.m_flCosmicGazeDurationOffset != FAR_FUTURE)
 		{
+			MechanistRobot_EndMovingBeam(npc.index, 2);
 			npc.m_flCosmicGazeDurationOffset = FAR_FUTURE;
 			npc.SetPlaybackRate(1.36 * fl_cosmic_gaze_animation_ratio);
 
@@ -3238,6 +3249,7 @@ static Action Retreat_Laser_Tick(int iNPC)
 
 	if(fl_ruina_battery_timeout[npc.index] < GameTime)
 	{
+		MechanistRobot_EndMovingBeam(npc.index, 1);
 		SDKUnhook(npc.index, SDKHook_Think, Retreat_Laser_Tick);
 
 		npc.m_bisWalking = true;
@@ -3297,6 +3309,14 @@ static Action Retreat_Laser_Tick(int iNPC)
 
 	GetEntPropVector(npc.index, Prop_Data, "m_angRotation", Angles);
 	Laser.DoForwardTrace_Custom(Angles, flPos, -1.0);
+	if (Laser.trace_hit)
+	{
+		MechanistRobot_WarnMovingBeam(npc.index, 1, Laser.Start_Point, Laser.End_Point, Radius * 1.415, 0.3);
+	}
+	else
+	{
+		MechanistRobot_EndMovingBeam(npc.index, 1);
+	}
 	Laser.Damage = Modify_Damage(-1, 10.0);
 	Laser.Radius = Radius;
 	Laser.Bonus_Damage = Modify_Damage(-1, 10.0)*6.0;
@@ -3898,6 +3918,7 @@ static Action Magia_Overflow_Tick(int iNPC)
 	if(fl_ruina_battery_timeout[npc.index] < GameTime || npc.m_flArmorCount <= 0.0)
 	{
 		//either timer over or no more armor
+		MechanistRobot_EndMovingBeam(npc.index, 3);
 		SDKUnhook(npc.index, SDKHook_Think, Magia_Overflow_Tick);
 
 		StopSound(npc.index, SNDCHAN_STATIC, TWIRL_LASER_SOUND);
@@ -3984,6 +4005,14 @@ static Action Magia_Overflow_Tick(int iNPC)
 	flPos[2] += actualBeamOffset[2];
 
 	Laser.DoForwardTrace_Custom(Angles, flPos, -1.0);
+	if (Laser.trace_hit)
+	{
+		MechanistRobot_WarnMovingBeam(npc.index, 3, Laser.Start_Point, Laser.End_Point, Radius * 1.415, 0.3);
+	}
+	else
+	{
+		MechanistRobot_EndMovingBeam(npc.index, 3);
+	}
 	if(update)
 	{
 		float VecSelfNpc[3]; WorldSpaceCenter(npc.index, VecSelfNpc);
@@ -4403,6 +4432,10 @@ static void Twirl_Ruina_Weapon_Lines(Twirl npc, int client)
 
 static void Kill_Abilities(Twirl npc)
 {
+	MechanistRobot_EndMovingBeam(npc.index, 1);
+	MechanistRobot_EndMovingBeam(npc.index, 2);
+	MechanistRobot_EndMovingBeam(npc.index, 3);
+
 	SDKUnhook(npc.index, SDKHook_Think, Retreat_Laser_Tick);
 	SDKUnhook(npc.index, SDKHook_Think, Cosmic_Gaze_Tick);
 	SDKUnhook(npc.index, SDKHook_Think, Magia_Overflow_Tick);
