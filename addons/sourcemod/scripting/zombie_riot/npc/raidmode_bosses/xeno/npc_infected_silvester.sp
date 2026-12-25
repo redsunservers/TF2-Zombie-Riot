@@ -1967,6 +1967,8 @@ public Action Silvester_TBB_Tick(int client)
 	float GameTime = GetGameTime(npc.index);
 	if(!IsValidEntity(client) || fl_BEAM_DurationTime[npc.index] < GameTime)
 	{
+		if (IsValidEntity(client))
+			MechanistRobot_EndMovingBeam(client, 1);
 		SDKUnhook(client, SDKHook_Think, Silvester_TBB_Tick);
 		StopSound(client, SNDCHAN_STATIC, "weapons/physcannon/energy_sing_loop4.wav");
 		StopSound(client, SNDCHAN_STATIC, "weapons/physcannon/energy_sing_loop4.wav");
@@ -1980,6 +1982,15 @@ public Action Silvester_TBB_Tick(int client)
 
 	if(fl_BEAM_ChargeUpTime[npc.index] > GameTime)
 		return Plugin_Continue;
+
+	//Make our own
+	Ruina_Laser_Logic MechanistLaser;
+	MechanistLaser.client = client;
+	MechanistLaser.DoForwardTrace_Basic(2000.0);
+	if (MechanistLaser.trace_hit)
+	{
+		MechanistRobot_WarnMovingBeam(client, 1, MechanistLaser.Start_Point, MechanistLaser.End_Point, 45.0 * 1.415, 0.3);
+	}
 
 	Basic_NPC_Laser Data;
 	Data.npc = npc;

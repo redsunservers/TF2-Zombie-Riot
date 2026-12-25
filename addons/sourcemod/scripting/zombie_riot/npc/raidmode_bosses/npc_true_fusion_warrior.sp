@@ -1127,6 +1127,8 @@ static Action TrueFusionWarrior_TBB_Tick(int client)
 		StopSound(client, SNDCHAN_STATIC, "weapons/physcannon/energy_sing_loop4.wav");
 		EmitSoundToAll("weapons/physcannon/physcannon_drop.wav", client, SNDCHAN_STATIC, 80, _, 1.0);
 
+		if (IsValidEntity(client))
+			MechanistRobot_EndMovingBeam(client, 1);
 		SDKUnhook(client, SDKHook_Think, TrueFusionWarrior_TBB_Tick);
 		npc.m_bInKame = false;
 		return Plugin_Stop;
@@ -1136,6 +1138,14 @@ static Action TrueFusionWarrior_TBB_Tick(int client)
 		TFW_BeamTelegraph(npc);
 	if(fl_BEAM_ChargeUpTime[npc.index] > GameTime)
 		return Plugin_Continue;
+
+	Ruina_Laser_Logic MechanistLaser;
+	MechanistLaser.client = client;
+	MechanistLaser.DoForwardTrace_Basic(2000.0);
+	if (MechanistLaser.trace_hit)
+	{
+		MechanistRobot_WarnMovingBeam(client, 1, MechanistLaser.Start_Point, MechanistLaser.End_Point, 45.0 * 1.415, 0.3);
+	}
 
 	Basic_NPC_Laser Data;
 	Data.npc = npc;

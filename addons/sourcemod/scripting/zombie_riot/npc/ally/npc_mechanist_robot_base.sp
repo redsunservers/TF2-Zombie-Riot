@@ -347,7 +347,7 @@ void MechanistRobot_WarnIon(int source, const float center[3], float radius, flo
 	warning.expires = GetGameTime() + delay + 0.15;
 	warning.isBeam = false;
 	warning.isMovingBeam = false;
-    warning.movingBeamId = 0;
+	warning.movingBeamId = 0;
 
 	g_MechanistIonWarnings.PushArray(warning);
 	g_MechanistIonRevision++;
@@ -683,7 +683,7 @@ void MechanistRobot_WarnBeam(int source, const float start[3], const float end[3
 	warning.radius = radius;
 	warning.expires = GetGameTime() + delay + 0.15;
 	warning.isMovingBeam = false;
-    warning.movingBeamId = 0;
+	warning.movingBeamId = 0;
 	warning.isBeam = true;
 
 	g_MechanistIonWarnings.PushArray(warning);
@@ -1253,10 +1253,12 @@ any MechanistRobotBase_Spawn(int client, float vecPos[3], float vecAng[3], int t
 	g_MechanistNextHealBeam[npc.index] = 0.0;
 	
 	g_MechanistLastVoice[npc.index] = -1;
+	
 	g_MechanistMedicAttacker[npc.index] = INVALID_ENT_REFERENCE;
 	g_MechanistMedicThreatUntil[npc.index] = 0.0;
 	g_MechanistMedicUsingSaw[npc.index] = false;
 	g_MechanistNextSniperBeam[npc.index] = 0.0;
+
 	g_MechanistRobotHasOrder[npc.index] = false;
 
 	g_MechanistIonHoldUntil[npc.index] = 0.0;
