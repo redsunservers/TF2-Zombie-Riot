@@ -864,7 +864,7 @@ public void Mechanist_OnTakeDamage(int victim, int &attacker, int &inflictor, fl
 	damage *= Mechanist_GetDamageMultiplier(attacker);
 
 	if (!CheckInHud() && damage > 0.0 && inflictor == attacker && victim > MaxClients && victim < MAXENTITIES && IsValidEntity(victim) && b_ThisWasAnNpc[victim] && IsValidEnemy(attacker, victim))
-		g_MechanistScrap[attacker] += Mechanist_GetScrapPerHit(attacker) * (b_thisNpcIsARaid[victim] ? 2 : 1);
+		g_MechanistScrap[attacker] += (Mechanist_GetScrapPerHit(attacker) + Rogue_Barracks_BonusSupply()) * (b_thisNpcIsARaid[victim] ? 2 : 1);
 }
 
 int Mechanist_GetTier(int client)

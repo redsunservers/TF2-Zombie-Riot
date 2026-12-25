@@ -2206,7 +2206,7 @@
 	}
 	"Supply Depot Desc"
 	{
-		"en"	"Authorization approved. Increasing Barracks funding.\n{green}Barracks gain +2 units and +1 supplies."
+		"en"	"Authorization approved. Increasing Barracks funding.\n{green}Barracks gain +2 units and +1 supplies.\nMechanists gain +2 units and +1 scrap per hit."
 		"it"	"Autorizzazione approvata. Aumento dei fondi per le caserme.\n{green}Le caserme guadagnano +2 unità e +1 rifornimenti."
 		"ru"	"''Требуются дополнительные хранилища.''\n{green}+1 к припасам для казарм, +2 к максимуму союзников."
 		"ko"	"승인 허가. 보급고 예산을 증액합니다.\n{green}배럭의 보급품이 +1 증가하고, 유닛 상한 수가 +2 증가."
@@ -2219,7 +2219,7 @@
 	}
 	"Al-Hallam's Fortress Blueprints Desc"
 	{
-		"en"	"Following the blueprints greatly increases the efficiency of your Barracks.\n{green}Barracks gain +4 units and +2 supplies."
+		"en"	"Following the blueprints greatly increases the efficiency of your Barracks.\n{green}Barracks gain +4 units and +2 supplies.\nMechanists gain +4 units and +2 scrap per hit."
 		"it"	"Seguire i progetti aumenta notevolmente l'efficienza della caserma.\n{green}Le caserme guadagnano +4 unità e +2 rifornimenti."
 		"ko"	"이 청사진을 따르면 배럭의 효율성이 좀 더 높아진다고 한다.\n{green}배럭의 보급품이 +2 증가하고, 유닛 상한 수가 +4 증가."
 	}
@@ -2232,7 +2232,7 @@
 	}
 	"Gambesons Desc"
 	{
-		"en"	"A medieval-grade armor plate.\n{green}Barracks units gain a flat 10 damage taken reduction."
+		"en"	"A medieval-grade armor plate.\n{green}Barracks units and Mechanist Robots gain a flat 10 damage taken reduction."
 		"it"	"Armatura medievale.\n{green}Le unità della caserma ottengono una riduzione fissa di 10 ai danni subiti."
 		"ru"	"Средневековая броня, баланс кажется нарушенным.\n{green}Войска из казарм получают плоское снижение урона на 10 ед."
 		"ko"	"중세 시대의 갑옷.\n{green}모든 배럭 유닛들이 피해를 고정적으로 10만큼 덜 받습니다."
@@ -2246,7 +2246,7 @@
 	}
 	"Neosteal Plating Desc"
 	{
-		"en"	"A space-grade armor plate.\n{green}Barrack units gain a flat 20 damage taken reduction."
+		"en"	"A space-grade armor plate.\n{green}Barrack units and Mechanist Robots gain a flat 20 damage taken reduction."
 		"it"	"{green}Le unità della baracca ottengono una riduzione forfettaria di 20 danni subiti."
 		"ru"	"Космическая броня строения, баланс кажется нарушенным.\n{green}Войска из казарм получают плоское снижение урона на 20 ед."
 		"ko"	"우주 전쟁 속의 장갑판.\n{green}모든 배럭 유닛들이 피해를 고정적으로 20만큼 덜 받습니다."

@@ -819,6 +819,18 @@ void MechanistRobotBase_ProtectFromRaidDamage(int victim, int attacker, int infl
 		damage = damageCap;
 }
 
+//for the barracks exclusive slop...well, not anymore
+void MechanistRobotBase_ApplyRogueArmor(int victim, float &damage)
+{
+	if (func_NPCThink[victim] != MechanistRobotBase_Think || damage <= 0.0)
+		return;
+
+	damage -= Rogue_Barracks_FlatArmor();
+
+	if (damage < 0.0)
+		damage = 0.0;
+}
+
 static void MechanistRobot_PlayIdleVoice(int entity)
 {
 	CClotBody npc = view_as<CClotBody>(entity);

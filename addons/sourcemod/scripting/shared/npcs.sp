@@ -1379,6 +1379,7 @@ public Action NPC_OnTakeDamage(int victim, int &attacker, int &inflictor, float 
 	
 	#if defined ZR
 		MechanistRobotBase_ProtectFromRaidDamage(victim, attacker, inflictor, damage);
+		MechanistRobotBase_ApplyRogueArmor(victim, damage);
 	#endif
 
 	Npcs_AddToAssist(attacker, weapon, victim);
