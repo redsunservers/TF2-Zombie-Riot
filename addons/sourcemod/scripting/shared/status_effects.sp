@@ -12538,7 +12538,7 @@ static void MechanistThinking_SmokeStart(int victim, StatusEffect master, E_Stat
 		return;
 	}
 
-	int particle = ParticleEffectAt_Parent(headPos, "unusual_smoking", victim, "head");
+	int particle = ParticleEffectAt_Parent(headPos, "rocketpack_exhaust", victim, "head");
 	if (particle == -1)
 	{
 		LogError("Accelerated Thinking: failed to create smoke effect for %d", victim);
