@@ -630,6 +630,19 @@ void Umbral_AutomatonSelfDefense(Umbral_Automaton npc, float gameTime, float dis
 				npc.m_flEnemyStandStill = gameTime + 3.5;
 				float VecEnemy[3]; WorldSpaceCenter(npc.m_iTarget, VecEnemy);
 				npc.FaceTowards(VecEnemy, 15000.0);
+
+				//Mechanist stuff
+				float warningStart[3], warningAngles[3], warningForward[3], warningCenter[3];
+				GetAbsOrigin(npc.index, warningStart);
+				warningStart[2] += 5.0;
+				GetEntPropVector(npc.index, Prop_Data, "m_angRotation", warningAngles);
+				GetAngleVectors(warningAngles, warningForward, NULL_VECTOR, NULL_VECTOR);
+
+				warningCenter[0] = warningStart[0] + warningForward[0] * 150.0;
+				warningCenter[1] = warningStart[1] + warningForward[1] * 150.0;
+				warningCenter[2] = warningStart[2] + warningForward[2] * 150.0;
+
+				MechanistRobot_WarnIon(npc.index, warningCenter, 250.0, 1.5);
 			}
 		}
 	}

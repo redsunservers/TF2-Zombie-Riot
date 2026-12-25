@@ -266,6 +266,7 @@ static Action ClotTakeDamage(int victim, int &attacker, int &inflictor, float &d
 		float vecMe[3]; WorldSpaceCenter(npc.index, vecMe);
 		spawnRing_Vectors(vecMe, 450.0 * 2.0, 0.0, 0.0, 5.0, "materials/sprites/laserbeam.vmt", 0, 0, 212, 255, 1, 1.95, 5.0, 0.0, 1);
 		spawnRing_Vectors(vecMe, 0.0, 0.0, 0.0, 5.0, "materials/sprites/laserbeam.vmt", 0, 0, 212, 255, 1, 1.95, 5.0, 0.0, 1, 450.0 * 2.0);
+		MechanistRobot_WarnIon(npc.index, vecMe, 450.0, 2.0);
 		
 		if(IsValidEntity(npc.m_iWearable1))
 			RemoveEntity(npc.m_iWearable1);
