@@ -195,6 +195,7 @@ static float g_MechanistRobotHoldPosition[MAXENTITIES][3];
 static int g_MechanistHealBeamModel;
 static float g_MechanistNextHealBeam[MAXENTITIES];
 static float g_MechanistMedicThreatUntil[MAXENTITIES];
+static float g_MechanistMedicNextMelee[MAXENTITIES];
 static int g_MechanistMedicAttacker[MAXENTITIES];
 static bool g_MechanistMedicUsingSaw[MAXENTITIES];
 
@@ -833,9 +834,13 @@ void MechanistRobotBase_ProtectFromRaidDamage(int victim, int attacker, int infl
 		{
 			damage *= 0.55;
 		}
-		if (tier <= 6)
+		if (tier >= 6)
 		{
 			damage *= 0.50;
+		}
+		if (tier == 9)
+		{
+			damage *= 0.40;
 		}
 		return;
 	}
@@ -1282,7 +1287,9 @@ any MechanistRobotBase_Spawn(int client, float vecPos[3], float vecAng[3], int t
 	
 	g_MechanistMedicAttacker[npc.index] = INVALID_ENT_REFERENCE;
 	g_MechanistMedicThreatUntil[npc.index] = 0.0;
+	g_MechanistMedicNextMelee[npc.index] = 0.0;
 	g_MechanistMedicUsingSaw[npc.index] = false;
+
 	g_MechanistNextSniperBeam[npc.index] = 0.0;
 
 	g_MechanistRobotHasOrder[npc.index] = false;
@@ -1754,22 +1761,44 @@ static void MechanistRobot_MedicSetSaw(int entity, bool useSaw)
 
 static bool MechanistRobot_MedicDefend(int entity, int owner)
 {
-	int attacker = EntRefToEntIndex(g_MechanistMedicAttacker[entity]);
+	float selfPos[3];
+	WorldSpaceCenter(entity, selfPos);
 
-	if (g_MechanistMedicThreatUntil[entity] <= GetGameTime() || attacker <= 0 || !IsValidEntity(attacker) || !IsValidEnemy(entity, attacker))
+	int attacker = EntRefToEntIndex(g_MechanistMedicAttacker[entity]);
+	bool validAttacker = false;
+
+	if (g_MechanistMedicThreatUntil[entity] > GetGameTime() && attacker > 0 && IsValidEntity(attacker) && IsValidEnemy(entity, attacker))
 	{
-		MechanistRobot_MedicSetSaw(entity, false);
-		return false;
+		float attackerPos[3];
+		WorldSpaceCenter(attacker, attackerPos);
+
+		validAttacker = GetVectorDistance(selfPos, attackerPos, true) <= 120.0 * 120.0 && Can_I_See_Enemy_Only(entity, attacker);
 	}
 
-	float selfPos[3], enemyPos[3];
-	WorldSpaceCenter(entity, selfPos);
-	WorldSpaceCenter(attacker, enemyPos);
-
-	if (GetVectorDistance(selfPos, enemyPos, true) > 120.0 * 120.0 || !Can_I_See_Enemy_Only(entity, attacker))
+	if (!validAttacker)
 	{
-		MechanistRobot_MedicSetSaw(entity, false);
-		return false;
+		float origin[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", origin);
+
+		attacker = GetClosestTarget(
+			entity, false, 120.0, false, false, -1,
+			origin, true, 120.0, false, true
+		);
+
+		if (attacker <= 0 || !IsValidEnemy(entity, attacker))
+		{
+			MechanistRobot_MedicSetSaw(entity, false);
+			return false;
+		}
+
+		float attackerPos[3];
+		WorldSpaceCenter(attacker, attackerPos);
+
+		if (GetVectorDistance(selfPos, attackerPos, true) > 120.0 * 120.0 || !Can_I_See_Enemy_Only(entity, attacker))
+		{
+			MechanistRobot_MedicSetSaw(entity, false);
+			return false;
+		}
 	}
 
 	CClotBody npc = view_as<CClotBody>(entity);
@@ -1779,14 +1808,17 @@ static bool MechanistRobot_MedicDefend(int entity, int owner)
 		MechanistRobot_StopLoop(entity);
 
 	MechanistRobot_SetMoving(entity, false);
+
+	float enemyPos[3];
+	WorldSpaceCenter(attacker, enemyPos);
 	npc.FaceTowards(enemyPos, 10000.0);
 
 	float now = GetGameTime();
 
-	if (g_MechanistRobotNextAttack[entity] > now)
+	if (g_MechanistMedicNextMelee[entity] > now)
 		return true;
 
-	g_MechanistRobotNextAttack[entity] = now + 0.8;
+	g_MechanistMedicNextMelee[entity] = now + 0.8;
 
 	float multiplier = Mechanist_GetRobotDamageMultiplier(g_MechanistRobotTier[entity]);
 
