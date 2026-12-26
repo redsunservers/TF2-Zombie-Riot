@@ -789,13 +789,15 @@ static bool MechanistRobot_IsRaidDamage(int entity)
 
 void MechanistRobotBase_ProtectFromRaidDamage(int victim, int attacker, int inflictor, float &damage)
 {
+	int owner = GetClientOfUserId(g_MechanistRobotOwner[victim]);
+	int tier = Mechanist_GetTier(owner);
+
 	if (func_NPCThink[victim] != MechanistRobotBase_Think || damage <= 0.0)
 		return;
 
 	if (!MechanistRobot_IsRaidDamage(attacker) && !MechanistRobot_IsRaidDamage(inflictor))
 	{
 		//give them some lms resis
-		int owner = GetClientOfUserId(g_MechanistRobotOwner[victim]);
 		if (LastMann && !IsValidEntity(EntRefToEntIndex(RaidBossActive)) && IsValidClient(owner) && IsPlayerAlive(owner) && dieingstate[owner] == 0 && TeutonType[owner] == TEUTON_NONE && Mechanist_IsEquipped(owner))
 			damage *= 0.75;
 
@@ -808,9 +810,33 @@ void MechanistRobotBase_ProtectFromRaidDamage(int victim, int attacker, int infl
 		return;
 
 	//Reduce normal incoming damage by 50%, otherwise we are victims
+	//Though actually, 50% is pretty fucking strong, so reserve it only for end-raids, Kahmlstein, Vincent, Rogue raids, etc.
 	if (damage < float(health))
 	{
-		damage *= 0.5;
+		if (tier == 1)
+		{
+			damage *= 0.9;
+		}
+		if (tier == 2)
+		{
+			damage *= 0.8;
+		}
+		if (tier == 3)
+		{
+			damage *= 0.75;
+		}
+		if (tier == 4)
+		{
+			damage *= 0.66;
+		}
+		if (tier == 5)
+		{
+			damage *= 0.55;
+		}
+		if (tier <= 6)
+		{
+			damage *= 0.50;
+		}
 		return;
 	}
 
