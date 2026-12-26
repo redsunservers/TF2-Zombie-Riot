@@ -290,7 +290,7 @@ void Mechanist_PrintJetpackTaunt(int client, int enemy)
 
 	if (taunt != -1)
 	{
-		CPrintToChatAll("{fullred}%N: {%s}%s{default}, %s", client, g_MechanistRaidTaunts[taunt][1], name, g_MechanistRaidTaunts[taunt][2 + line]);
+		CPrintToChatAllEx(client, "{teamcolor}%N: {%s}%s{default}, %s", client, g_MechanistRaidTaunts[taunt][1], name, g_MechanistRaidTaunts[taunt][2 + line]);
 		return;
 	}
 
@@ -305,17 +305,36 @@ void Mechanist_PrintJetpackTaunt(int client, int enemy)
 	{
 		"Hate second place?",
 		"Too slow!",
-		"I adore watching you fail!"
+		"No matter what you look like"
 	};
 
+	char message[160];
+
 	if (b_thisNpcIsARaid[enemy])
-	{
-		CPrintToChatAll("{fullred}%N: {default}%s, %s", client, raidFallback[line], name);
-	}
+		strcopy(message, sizeof(message), raidFallback[line]);
 	else
+		strcopy(message, sizeof(message), enemyFallback[line]);
+
+	int length = strlen(message);
+	if (StrEqual(message, "Hate second place?"))
 	{
-		CPrintToChatAll("{fullred}%N: {default}%s, %s!", client, enemyFallback[line], name);
+		CPrintToChatAllEx(client, "{teamcolor}%N: {default}What's wrong, %s, hate second place?", client, name);
+		return;
 	}
+	if (StrEqual(message, "No matter what you look like"))
+	{
+		CPrintToChatAllEx(client, "{teamcolor}%N: {default}No matter what you look like, %s, you're still that dumb Irlnian that I've encountered!", client, name);
+		return;
+	}
+	char punctuation = '!';
+
+	if (length > 0 && (message[length - 1] == '!' || message[length - 1] == '?' || message[length - 1] == '.'))
+	{
+		punctuation = message[length - 1];
+		message[length - 1] = '\0';
+	}
+
+	CPrintToChatAllEx(client, "{teamcolor}%N: {default}%s, %s%c", client, message, name, punctuation);
 }
 
 //Precache and clear
@@ -794,7 +813,7 @@ public Action Mechanist_JetpackTimer(Handle timer, DataPack pack)
 		return Plugin_Stop;
 
 	//Piss enemies the fuck off
-	Enmity_AddRelativeInRadius(client, 600.0, 5000.0, true);
+	Enmity_AddRelativeInRadius(client, 600.0, 500.0, true);
 
 	if (g_MechanistJetpackSpoken[client])
 		return Plugin_Continue;
@@ -890,13 +909,19 @@ int Mechanist_GetScrapPerHit(int client)
 	int tier = Mechanist_GetTier(client);
 
 	if (tier >= 9)
-		return 4;
+		return 6;
+
+	if (tier >= 8)
+		return 5;
 
 	if (tier >= 6)
+		return 4;
+
+	if (tier >= 4)
 		return 3;
 
 	if (tier >= 3)
-	if (Mechanist_GetTier(client) >= 3)
+	if (Mechanist_GetTier(client) >= 2)
 		return 2;
 
 	return 1;
