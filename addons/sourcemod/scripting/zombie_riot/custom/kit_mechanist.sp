@@ -360,6 +360,7 @@ public void Mechanist_OnMapStart()
 void Mechanist_RoundStart()
 {
 	Zero(g_MechanistScrap);
+	Zero(g_MechanistTier);
 	Zero(g_MechanistNextPassiveScrap);
 	Zero(g_MechanistShieldUntil);
 	Zero(g_MechanistShieldCooldown);
@@ -377,7 +378,14 @@ bool Mechanist_IsEquipped(int client)
 		return false;
 
 	Mechanist_EnsureStateOwner(client);
-	return g_MechanistEquipped[client];
+
+	//Don't let people get scrap/etc. whatever bullshit if it's not equipped
+	if (!g_MechanistEquipped[client])
+		return false;
+
+	int weapon = GetPlayerWeaponSlot(client, TFWeaponSlot_Melee);
+
+	return weapon > MaxClients && weapon < MAXENTITIES && IsValidEntity(weapon) && EntityFuncAttack[weapon] == Mechanist_WrenchAttack;
 }
 
 //In the event where we get money but no enemies to fight to collect our scrap (Boss Rush, Gladiator Arena, etc.) we should just get it for papping
