@@ -1,7 +1,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define WORKBENCH_MODEL "models/props_mvm/robot_spawnpoint.mdl"
+#define WORKBENCH_MODEL "models/props_spytech/work_table001.mdl"
 #define MECHANIST_ROBOT_LIMIT 3
 
 static Menu g_WorkbenchMenu[MAXPLAYERS + 1];
