@@ -934,7 +934,7 @@ float Mechanist_GetDamageMultiplier(int client)
 
 float Mechanist_GetRobotDamageMultiplier(int tier)
 {
-	return 1.0 + (4.0 * float(tier) / 9.0);
+	return 1.0 + (4.0 * float(tier) / 6.0);
 }
 
 bool Mechanist_TrySpendScrap(int client, int amount)
