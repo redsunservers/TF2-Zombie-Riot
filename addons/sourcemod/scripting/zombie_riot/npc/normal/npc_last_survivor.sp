@@ -664,6 +664,7 @@ public void FatherGrigori_IonAttack(Handle &data)
 		CreateTimer(0.2, FatherGrigori_DrawIon, nData, TIMER_FLAG_NO_MAPCHANGE);
 	else
 	{
+		FT_SurvivorIonBar(client);
 		startPosition[2] += 25.0;
 		makeexplosion(client, startPosition, 150, FT_SurvivorIonBoom(client));
 		startPosition[2] -= 25.0;
@@ -794,6 +795,7 @@ public void FatherGrigori_NPCDeath(int entity)
 	}
 
 	SDKUnhook(npc.index, SDKHook_OnTakeDamagePost, FatherGrigori_OnTakeDamagePost);
+	CastBar_StopAll(npc.index);
 	if(IsValidEntity(npc.m_iWearable1))
 		RemoveEntity(npc.m_iWearable1);
 }
@@ -821,6 +823,8 @@ static void FT_SurvivorSecondIon(int entity, int target)
 {
 	if(FusionTier() < DIFF_TIER_ULTIMATE)
 		return;
+
+	CastBar_Stop(entity);
 
 	float me[3], pos[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", me);
@@ -861,4 +865,19 @@ static void FT_SurvivorSecondIon(int entity, int target)
 	WritePackCell(data, EntIndexToEntRef(entity));
 	ResetPack(data);
 	FatherGrigori_IonAttack(data);
+}
+
+static void FT_SurvivorIonBar(int entity)
+{
+	if(FusionTier() < DIFF_TIER_ULTIMATE || entity <= 0 || entity >= MAXENTITIES || FT_SurvivorRef[entity] != EntIndexToEntRef(entity))
+		return;
+
+	if(CastBar_IsActive(entity))
+		return;
+
+	float left = view_as<FatherGrigori>(entity).m_flNextTeleport - GetGameTime(entity);
+	if(left < 0.1)
+		left = 0.1;
+
+	CastBar_Start(entity, "Ion Cannon", left);
 }

@@ -251,6 +251,7 @@ public void CombineSwordsman_ClotThink(int iNPC)
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.1;
 	FT_ReflectThink(npc.index, npc.m_fbRangedSpecialOn && FusionTier() >= DIFF_TIER_ULTIMATE);
+	FT_ParryBarThink(npc.index, npc.m_flNextRangedSpecialAttack);
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
@@ -296,9 +297,9 @@ public void CombineSwordsman_ClotThink(int iNPC)
 			if(!npc.m_fbRangedSpecialOn)
 			{
 				npc.AddGesture("ACT_PUSH_PLAYER");
-				npc.m_flRangedSpecialDelay = GetGameTime(npc.index) + 0.4;
+				npc.m_flRangedSpecialDelay = GetGameTime(npc.index) + FT_ParryTime(0.4);
 				npc.m_fbRangedSpecialOn = true;
-				npc.m_flReloadDelay = GetGameTime(npc.index) + 1.0;
+				npc.m_flReloadDelay = GetGameTime(npc.index) + 0.6 + FT_ParryTime(0.4);
 				npc.StopPathing();
 				
 			}

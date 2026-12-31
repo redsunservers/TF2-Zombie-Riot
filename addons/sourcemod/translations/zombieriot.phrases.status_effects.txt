@@ -551,6 +551,26 @@
 		"it"	"Immune a tutti gli stordimenti"
 		"ko"	"모든 기절 효과에 면역이 됩니다."
 	}
+	"Mark of Obsession"
+	{
+		"en"	"Mark of Obsession"
+	}
+	"Mark of Obsession Desc"
+	{
+		"en"	"The NPC that gave you this debuff's next attack will target you specifically, you are slightly more resistant to damage"
+	}
+	"Ability Cast"
+	{
+		"en"	"Ability Cast"
+	}
+	"Vulnerability"
+	{
+		"en"	"Vulnerability Stack"
+	}
+	"Vulnerability Desc"
+	{
+		"en"	"Increases damage taken by 10％ for every stack, the consequences of your failures"
+	}
 	"Shook Head"
 	{
 		"en"	"Shook Head"

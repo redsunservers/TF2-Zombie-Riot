@@ -42,9 +42,29 @@ static char g_BoomSounds[][] =
 	"mvm/mvm_tank_explode.wav"
 };
 
+#define GOGGLES_SMG_ULTIMATE_CLIP	20
+#define GOGGLES_SMG_ULTIMATE_RELOAD	5.0
+static float f_GogglesSmgNext[MAXENTITIES];
+static int i_GogglesSmgShots[MAXENTITIES];
+#define GOGGLES_SMG_RELOAD_SPEED	145.0
+#define GOGGLES_COVER_RANGE	450.0
+#define GOGGLES_COVER_RECHECK	0.5
+static bool b_GogglesReloading[MAXENTITIES];
+static bool b_GogglesHasCover[MAXENTITIES];
+static bool b_GogglesNoCover[MAXENTITIES];
+static float f_GogglesCover[MAXENTITIES][3];
+static float f_GogglesCoverCheck[MAXENTITIES];
+static float f_GogglesCoverLeft[MAXENTITIES];
+static int i_GogglesCoverStall[MAXENTITIES];
+
 static char g_SMGAttackSounds[][] =
 {
 	"weapons/doom_sniper_smg.wav"
+};
+
+static char g_SMGReloadSounds[][] =
+{
+	"weapons/smg_worldreload.wav"
 };
 
 static char g_BuffSounds[][] =
@@ -79,6 +99,15 @@ static int i_RaidDuoAllyIndex = INVALID_ENT_REFERENCE;
 static float f_HurtRecentlyAndRedirected[MAXENTITIES]={-1.0, ...};
 static float f_GogglesHurtTeleport[MAXENTITIES];
 static int i_GogglesHurtTalkMessage[MAXENTITIES];
+#define GOGGLES_SUPPORT_ALPHA	102
+#define GOGGLES_SUPPORT_FADE	1.5
+#define GOGGLES_SUPPORT_NEAR	600.0
+#define GOGGLES_SUPPORT_FAR		900.0
+#define GOGGLES_SUPPORT_SNIPE	500.0
+static bool b_GogglesSupport[MAXENTITIES];
+static bool b_GogglesHealer[MAXENTITIES];
+static float f_GogglesFadeFrom[MAXENTITIES];
+static float f_GogglesMarkNext[MAXENTITIES];
 
 void RaidbossBlueGoggles_OnMapStart()
 {
@@ -104,6 +133,7 @@ static void ClotPrecache()
 	PrecacheSoundArray(g_RangedSpecialAttackSounds);
 	PrecacheSoundArray(g_BoomSounds);
 	PrecacheSoundArray(g_SMGAttackSounds);
+	PrecacheSoundArray(g_SMGReloadSounds);
 	PrecacheSoundArray(g_BuffSounds);
 	PrecacheSoundArray(g_AngerSounds);
 	PrecacheSoundArray(g_HappySounds);
@@ -135,6 +165,10 @@ methodmap RaidbossBlueGoggles < CClotBody
 	public void PlaySMGSound()
 	{
 		EmitSoundToAll(g_SMGAttackSounds[GetRandomInt(0, sizeof(g_SMGAttackSounds) - 1)], this.index, SNDCHAN_STATIC, RAIDBOSS_ZOMBIE_SOUNDLEVEL, _, BOSS_ZOMBIE_VOLUME);
+	}
+	public void PlaySMGReloadSound()
+	{
+		EmitSoundToAll(g_SMGReloadSounds[GetRandomInt(0, sizeof(g_SMGReloadSounds) - 1)], this.index, SNDCHAN_STATIC, RAIDBOSS_ZOMBIE_SOUNDLEVEL, _, BOSS_ZOMBIE_VOLUME);
 	}
 	public void PlayRangedSound()
 	{
@@ -251,6 +285,10 @@ methodmap RaidbossBlueGoggles < CClotBody
 		SetEntityRenderColor(npc.m_iWearable2, 65, 65, 255, 255);
 		f_GogglesHurtTeleport[npc.index] = 0.0;
 		i_GogglesHurtTalkMessage[npc.index] = 0;
+		b_GogglesSupport[npc.index] = false;
+		b_GogglesHealer[npc.index] = false;
+		f_GogglesFadeFrom[npc.index] = 0.0;
+		f_GogglesMarkNext[npc.index] = 0.0;
 		WaldchEarsApply(npc.index);
 
 		SetVariantInt(3);
@@ -275,6 +313,10 @@ methodmap RaidbossBlueGoggles < CClotBody
 		npc.m_flAttackHappens = 0.0;
 		npc.m_iGunType = 0;
 		npc.m_flSwitchCooldown = GetGameTime(npc.index) + 10.0;
+		f_GogglesSmgNext[npc.index] = 0.0;
+		i_GogglesSmgShots[npc.index] = 0;
+		b_GogglesReloading[npc.index] = false;
+		b_GogglesHasCover[npc.index] = false;
 		npc.m_flBuffCooldown = GetGameTime(npc.index) + GetRandomFloat(10.0, 12.5);
 		npc.m_flPiggyCooldown = GetGameTime(npc.index) + GetRandomFloat(30.0, 50.0); // FAR_FUTURE;
 		npc.m_flPiggyFor = 0.0;
@@ -305,6 +347,10 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 	RaidbossBlueGoggles npc = view_as<RaidbossBlueGoggles>(iNPC);
 	
 	float gameTime = GetGameTime(npc.index);
+	bool support = b_GogglesSupport[npc.index];
+	if(support && Goggles_SupportFading(npc))
+		return;
+
 	float VelAm[3];
 	npc.GetVelocity(VelAm);
 
@@ -318,7 +364,7 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 	{
 		SDKCall_SetLocalOrigin(npc.index, {0.0,0.0,85.0}); //keep teleporting just incase.
 	}
-	if(LastMann && !AlreadySaidLastmann)
+	if(!support && LastMann && !AlreadySaidLastmann)
 	{
 		if(!npc.m_fbGunout)
 		{
@@ -334,7 +380,7 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 			}
 		}
 	}
-	if(npc.m_flNextThinkTime != FAR_FUTURE && RaidModeTime < GetGameTime())
+	if(!support && npc.m_flNextThinkTime != FAR_FUTURE && RaidModeTime < GetGameTime())
 	{
 		if(IsEntityAlive(EntRefToEntIndex(i_RaidDuoAllyIndex)))
 		{
@@ -364,7 +410,7 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 		// Give time to blend our current anim and intro then swap to this idle
 		npc.m_flNextDelayTime = gameTime + 0.4;
 	}
-	int AllyEntity = EntRefToEntIndex(i_RaidDuoAllyIndex);
+	int AllyEntity = support ? -1 : EntRefToEntIndex(i_RaidDuoAllyIndex);
 	bool alonecheck = !IsEntityAlive(AllyEntity);
 	if(!alonecheck)
 	{
@@ -481,7 +527,7 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 			}	
 		}
 	}
-	else if(EntRefToEntIndex(RaidBossActive) != npc.index && !IsEntityAlive(EntRefToEntIndex(RaidBossActive)) || IsPartnerGivingUpSilvester(EntRefToEntIndex(RaidBossActive)))
+	else if(!support && (EntRefToEntIndex(RaidBossActive) != npc.index && !IsEntityAlive(EntRefToEntIndex(RaidBossActive)) || IsPartnerGivingUpSilvester(EntRefToEntIndex(RaidBossActive))))
 	{	
 		RaidBossActive = EntIndexToEntRef(npc.index);
 	}
@@ -525,13 +571,18 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 		return;
 	}
 
-	if(npc.m_flGetClosestTargetTime < gameTime || !IsValidEnemy(npc.index, npc.m_iTarget))
+	bool healerTarget;
+	if(support)
+	{
+		healerTarget = Goggles_SupportTarget(npc, gameTime);
+	}
+	else if(npc.m_flGetClosestTargetTime < gameTime || !IsValidEnemy(npc.index, npc.m_iTarget))
 	{
 		npc.m_iTarget = GetClosestTarget(npc.index);
 		npc.m_flGetClosestTargetTime = gameTime + 1.0;
 	}
 
-	int ally = EntRefToEntIndex(i_RaidDuoAllyIndex);
+	int ally = support ? -1 : EntRefToEntIndex(i_RaidDuoAllyIndex);
 	bool alone = !IsEntityAlive(ally);
 
 	if(IsPartnerGivingUpSilvester(ally))
@@ -539,7 +590,7 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 		alone = true;
 	}
 
-	if(alone && !npc.Anger)
+	if(alone && !npc.Anger && !support)
 	{
 		if(XenoExtraLogic())
 		{
@@ -589,7 +640,7 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 		npc.Anger = true;
 		npc.PlayAngerSound();
 	}
-	if(npc.Anger)
+	if(npc.Anger || support)
 	{
 		npc.m_flRangedArmor = 0.25;
 		npc.m_flMeleeArmor = 0.3;
@@ -660,9 +711,43 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 			npc.SetGoalEntity(npc.m_iTarget);
 		}
 
+		bool hold;
+		if(support)
+		{
+			npc.m_bAllowBackWalking = false;
+			if(healerTarget && npc.m_iGunType != 3)
+			{
+				if(distance < (GOGGLES_SUPPORT_NEAR * GOGGLES_SUPPORT_NEAR))
+				{
+					npc.m_bAllowBackWalking = true;
+					float vBackoffPos[3];
+					BackoffFromOwnPositionAndAwayFromEnemy(npc, npc.m_iTarget, _, vBackoffPos);
+					npc.SetGoalVector(vBackoffPos, true);
+				}
+				else if(distance < (GOGGLES_SUPPORT_FAR * GOGGLES_SUPPORT_FAR) && Can_I_See_Enemy_Only(npc.index, npc.m_iTarget))
+				{
+					hold = true;
+				}
+			}
+		}
+
 		int tier = (Waves_GetRoundScale() / 10);
-		if(alone)
+		if(alone && !support)
 			tier++;
+
+		if(support && npc.m_flSwitchCooldown < gameTime)
+		{
+			int want = 0;
+			if(healerTarget)
+				want = (distance > (GOGGLES_SUPPORT_SNIPE * GOGGLES_SUPPORT_SNIPE)) ? 1 : 2;
+			else if(distance > 100000.0)
+				want = 2;
+
+			if(want == npc.m_iGunType)
+				npc.m_flSwitchCooldown = gameTime + 1.0;
+			else
+				Goggles_SupportEquip(npc, want, gameTime);
+		}
 
 		if(npc.m_flSwitchCooldown < gameTime)
 		{
@@ -954,43 +1039,46 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 						if(HasSpecificBuff(npc.index, "Aimbot"))
 							npc.FaceTowards(vecTarget, 9999.0);
 
-						npc.PlaySMGSound();
-						npc.AddGesture("ACT_MP_ATTACK_STAND_SECONDARY");
+						if(Goggles_SmgReady(npc.index, gameTime))
+						{
+							npc.PlaySMGSound();
+							npc.AddGesture("ACT_MP_ATTACK_STAND_SECONDARY");
 
-						float eyePitch[3];
-						GetEntPropVector(npc.index, Prop_Data, "m_angRotation", eyePitch);
+							float eyePitch[3];
+							GetEntPropVector(npc.index, Prop_Data, "m_angRotation", eyePitch);
 						
-						float x = GetRandomFloat( -0.01, 0.01 ) + GetRandomFloat( -0.01, 0.01 );
-						float y = GetRandomFloat( -0.01, 0.01 ) + GetRandomFloat( -0.01, 0.01 );
+							float x = GetRandomFloat( -0.01, 0.01 ) + GetRandomFloat( -0.01, 0.01 );
+							float y = GetRandomFloat( -0.01, 0.01 ) + GetRandomFloat( -0.01, 0.01 );
 						
-						float vecDirShooting[3], vecRight[3], vecUp[3];
+							float vecDirShooting[3], vecRight[3], vecUp[3];
 						
-						vecTarget[2] += 15.0;
-						MakeVectorFromPoints(vecMe, vecTarget, vecDirShooting);
-						GetVectorAngles(vecDirShooting, vecDirShooting);
-						vecDirShooting[1] = eyePitch[1];
-						GetAngleVectors(vecDirShooting, vecDirShooting, vecRight, vecUp);
+							vecTarget[2] += 15.0;
+							MakeVectorFromPoints(vecMe, vecTarget, vecDirShooting);
+							GetVectorAngles(vecDirShooting, vecDirShooting);
+							vecDirShooting[1] = eyePitch[1];
+							GetAngleVectors(vecDirShooting, vecDirShooting, vecRight, vecUp);
 						
-						float vecDir[3];
-						vecDir[0] = vecDirShooting[0] + x * vecRight[0] + y * vecUp[0]; 
-						vecDir[1] = vecDirShooting[1] + x * vecRight[1] + y * vecUp[1]; 
-						vecDir[2] = vecDirShooting[2] + x * vecRight[2] + y * vecUp[2]; 
-						NormalizeVector(vecDir, vecDir);
+							float vecDir[3];
+							vecDir[0] = vecDirShooting[0] + x * vecRight[0] + y * vecUp[0]; 
+							vecDir[1] = vecDirShooting[1] + x * vecRight[1] + y * vecUp[1]; 
+							vecDir[2] = vecDirShooting[2] + x * vecRight[2] + y * vecUp[2]; 
+							NormalizeVector(vecDir, vecDir);
 						
-						float damage = (5.0 + float(tier)) * 0.1 * RaidModeScaling;
-						if(distance > 100000.0)	// 316 HU
-							damage *= 100000.0 / distance;	// Lower damage based on distance
+							float damage = (5.0 + float(tier)) * 0.1 * RaidModeScaling;
+							if(distance > 100000.0)	// 316 HU
+								damage *= 100000.0 / distance;	// Lower damage based on distance
 						
-						damage *= 3.5;
-						if(npc.Anger)
-						{
-							damage *= 2.5;
+							damage *= 3.5;
+							if(npc.Anger)
+							{
+								damage *= 2.5;
+							}
+							if(i_RaidGrantExtra[npc.index] >= 5)
+							{
+								damage *= 1.15;
+							}
+							FireBullet(npc.index, npc.m_iWearable3, vecMe, vecDir, damage, 3000.0, DMG_BULLET, "bullet_tracer01_red");
 						}
-						if(i_RaidGrantExtra[npc.index] >= 5)
-						{
-							damage *= 1.15;
-						}
-						FireBullet(npc.index, npc.m_iWearable3, vecMe, vecDir, damage, 3000.0, DMG_BULLET, "bullet_tracer01_red");
 					}
 				}
 				case 3:	// C4
@@ -1024,6 +1112,14 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 			}
 		}
 
+		switch(Goggles_ReloadThink(npc, gameTime))
+		{
+			case 1:
+				hold = false;
+			case 2:
+				hold = true;
+		}
+
 		switch(npc.m_iGunType)
 		{
 			case 0:	// Melee
@@ -1039,6 +1135,12 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 				{
 					npc.m_bisWalking = false;
 					npc.SetActivity("ACT_MP_CROUCH_DEPLOYED_IDLE");
+					npc.StopPathing();
+				}
+				else if(hold)
+				{
+					npc.m_bisWalking = false;
+					npc.SetActivity("ACT_MP_DEPLOYED_IDLE");
 					npc.StopPathing();
 				}
 				else if(alone)
@@ -1068,6 +1170,12 @@ public void RaidbossBlueGoggles_ClotThink(int iNPC)
 				{
 					npc.m_bisWalking = false;
 					npc.SetActivity("ACT_MP_CROUCH_SECONDARY");
+					npc.StopPathing();
+				}
+				else if(hold)
+				{
+					npc.m_bisWalking = false;
+					npc.SetActivity("ACT_MP_STAND_SECONDARY");
 					npc.StopPathing();
 				}
 				else
@@ -1100,6 +1208,22 @@ public Action RaidbossBlueGoggles_OnTakeDamage(int victim, int &attacker, int &i
 		return Plugin_Continue;
 		
 	RaidbossBlueGoggles npc = view_as<RaidbossBlueGoggles>(victim);
+	if(b_GogglesSupport[npc.index])
+	{
+		if(f_GogglesFadeFrom[npc.index] != 0.0)
+		{
+			damage = 0.0;
+			return Plugin_Handled;
+		}
+		if(damage >= float(GetEntProp(npc.index, Prop_Data, "m_iHealth")))
+		{
+			SetEntProp(npc.index, Prop_Data, "m_iHealth", 1);
+			damage = 0.0;
+			FT_WaldchKilled(npc.index);
+			Goggles_SupportFade(npc.index);
+			return Plugin_Handled;
+		}
+	}
 	
 	if(!b_angered_twice[npc.index] && i_RaidGrantExtra[npc.index] == 6)
 	{
@@ -1129,7 +1253,7 @@ public Action RaidbossBlueGoggles_OnTakeDamage(int victim, int &attacker, int &i
 	}
 
 	//redirect damage and reduce it if in range.
-	int AllyEntity = EntRefToEntIndex(i_RaidDuoAllyIndex);
+	int AllyEntity = b_GogglesSupport[npc.index] ? -1 : EntRefToEntIndex(i_RaidDuoAllyIndex);
 	int ForceStandStill = CountPlayersOnRed(2);
 	if(ForceStandStill > 1 && IsEntityAlive(AllyEntity) && !b_NpcIsInvulnerable[AllyEntity] && !IsPartnerGivingUpGoggles(AllyEntity))
 	{
@@ -1159,8 +1283,14 @@ public void RaidbossBlueGoggles_NPCDeath(int entity)
 	RaidbossBlueGoggles npc = view_as<RaidbossBlueGoggles>(entity);
 	float WorldSpaceVec[3]; WorldSpaceCenter(npc.index, WorldSpaceVec);
 	
-	ParticleEffectAt(WorldSpaceVec, "teleported_blue", 0.5);
-	npc.PlayDeathSound();
+	if(!b_GogglesSupport[entity] || f_GogglesFadeFrom[entity] == 0.0)
+	{
+		ParticleEffectAt(WorldSpaceVec, "teleported_blue", 0.5);
+		npc.PlayDeathSound();
+	}
+	if(b_GogglesSupport[entity])
+		FT_WaldchKilled(entity);
+
 	ExpidonsaRemoveEffects(entity);
 	
 	
@@ -1325,4 +1455,346 @@ public Action WaldchCoolEffectOnProjectile(Handle timer, any entid)
 					
 	}
 	return Plugin_Handled;
+}
+
+
+void Goggles_SetSupport(int entity)
+{
+	b_GogglesSupport[entity] = true;
+	b_GogglesHealer[entity] = false;
+	f_GogglesFadeFrom[entity] = 0.0;
+	f_GogglesMarkNext[entity] = 0.0;
+	Goggles_SupportAlpha(view_as<RaidbossBlueGoggles>(entity), GOGGLES_SUPPORT_ALPHA);
+}
+
+void Goggles_SupportFade(int entity)
+{
+	if(!b_GogglesSupport[entity] || f_GogglesFadeFrom[entity] != 0.0)
+		return;
+
+	RaidbossBlueGoggles npc = view_as<RaidbossBlueGoggles>(entity);
+	f_GogglesFadeFrom[entity] = GetGameTime();
+	b_NpcIsInvulnerable[entity] = true;
+	b_DoNotUnStuck[entity] = true;
+	b_CantCollidieAlly[entity] = true;
+	b_CantCollidie[entity] = true;
+	SetEntityCollisionGroup(entity, 24);
+	b_ThisEntityIgnoredByOtherNpcsAggro[entity] = true;
+	RemoveNpcFromEnemyList(entity);
+	npc.m_flAttackHappens = 0.0;
+	npc.m_bisWalking = false;
+	npc.StopPathing();
+}
+
+static bool Goggles_SupportFading(RaidbossBlueGoggles npc)
+{
+	if(f_GogglesFadeFrom[npc.index] == 0.0)
+		return false;
+
+	float part = (GetGameTime() - f_GogglesFadeFrom[npc.index]) / GOGGLES_SUPPORT_FADE;
+	if(part >= 1.0)
+	{
+		Goggles_SupportAlpha(npc, 0);
+		func_NPCThink[npc.index] = INVALID_FUNCTION;
+		RequestFrame(KillNpc, EntIndexToEntRef(npc.index));
+		return true;
+	}
+
+	Goggles_SupportAlpha(npc, RoundToFloor(float(GOGGLES_SUPPORT_ALPHA) * (1.0 - part)));
+	return true;
+}
+
+static void Goggles_AlphaOf(int entity, int alpha)
+{
+	if(entity <= MaxClients || !IsValidEntity(entity))
+		return;
+
+	int r, g, b, a;
+	GetEntityRenderColor(entity, r, g, b, a);
+	SetEntityRenderMode(entity, RENDER_TRANSCOLOR);
+	SetEntityRenderColor(entity, r, g, b, alpha);
+}
+
+static void Goggles_SupportAlpha(RaidbossBlueGoggles npc, int alpha)
+{
+	Goggles_AlphaOf(npc.index, alpha);
+	Goggles_AlphaOf(npc.m_iWearable1, alpha);
+	Goggles_AlphaOf(npc.m_iWearable2, alpha);
+	Goggles_AlphaOf(npc.m_iWearable3, alpha);
+	Goggles_AlphaOf(npc.m_iWearable4, alpha);
+	Goggles_AlphaOf(npc.m_iWearable5, alpha);
+	Goggles_AlphaOf(npc.m_iWearable7, alpha);
+	Goggles_AlphaOf(npc.m_iWearable8, alpha);
+}
+
+static bool Goggles_SupportTarget(RaidbossBlueGoggles npc, float gameTime)
+{
+	if(npc.m_flGetClosestTargetTime < gameTime || !IsValidEnemy(npc.index, npc.m_iTarget))
+	{
+		bool healer;
+		int target = FT_WaldchPickTarget(npc.index, healer);
+		if(target == 0)
+		{
+			healer = false;
+			target = GetClosestTarget(npc.index);
+		}
+		b_GogglesHealer[npc.index] = healer;
+		npc.m_iTarget = target;
+		npc.m_flGetClosestTargetTime = gameTime + 0.5;
+	}
+
+	if(!b_GogglesHealer[npc.index] || npc.m_iTarget < 1 || npc.m_iTarget > MaxClients)
+		return false;
+
+	if(f_GogglesMarkNext[npc.index] < gameTime)
+	{
+		f_GogglesMarkNext[npc.index] = gameTime + 0.25;
+		Obsession_Apply(npc.index, npc.m_iTarget, 0.6);
+	}
+	return true;
+}
+
+static void Goggles_SupportEquip(RaidbossBlueGoggles npc, int gun, float gameTime)
+{
+	if(IsValidEntity(npc.m_iWearable3))
+		RemoveEntity(npc.m_iWearable3);
+
+	npc.m_iGunType = gun;
+	switch(gun)
+	{
+		case 1:
+		{
+			npc.m_flSwitchCooldown = gameTime + 8.0;
+			npc.m_flNextMeleeAttack = gameTime + 2.0;
+			npc.m_iWearable3 = npc.EquipItem("head", "models/weapons/c_models/c_dex_sniperrifle/c_dex_sniperrifle.mdl");
+		}
+		case 2:
+		{
+			npc.m_flSwitchCooldown = gameTime + 8.0;
+			npc.m_flNextMeleeAttack = gameTime + 0.5;
+			npc.m_iWearable3 = npc.EquipItem("head", "models/workshop/weapons/c_models/c_pro_smg/c_pro_smg.mdl");
+		}
+		default:
+		{
+			npc.m_flSwitchCooldown = gameTime + 5.0;
+			npc.m_flNextMeleeAttack = gameTime + 0.5;
+			npc.m_iWearable3 = npc.EquipItem("head", "models/workshop/weapons/c_models/c_croc_knife/c_croc_knife.mdl");
+		}
+	}
+	SetEntProp(npc.m_iWearable3, Prop_Send, "m_nSkin", 1);
+	Goggles_AlphaOf(npc.m_iWearable3, GOGGLES_SUPPORT_ALPHA);
+}
+
+static bool Goggles_SmgReady(int entity, float gameTime)
+{
+	if(FusionTier() < DIFF_TIER_ULTIMATE)
+		return true;
+
+	if(f_GogglesSmgNext[entity] > gameTime)
+		return false;
+
+	if(++i_GogglesSmgShots[entity] >= GOGGLES_SMG_ULTIMATE_CLIP)
+	{
+		i_GogglesSmgShots[entity] = 0;
+		f_GogglesSmgNext[entity] = gameTime + GOGGLES_SMG_ULTIMATE_RELOAD;
+	}
+	return true;
+}
+
+static bool Goggles_ClearLine(const float from[3], const float to[3])
+{
+	Handle trace = TR_TraceRayFilterEx(from, to, MASK_SHOT, RayType_EndPoint, HitOnlyWorld, 0);
+	bool hit = TR_DidHit(trace);
+	delete trace;
+	return !hit;
+}
+
+static bool Goggles_SeenBy(const float feet[3], const float eye[3])
+{
+	float point[3];
+	point = feet;
+	point[2] += 50.0;
+	if(Goggles_ClearLine(eye, point))
+		return true;
+
+	point[2] += 45.0;
+	return Goggles_ClearLine(eye, point);
+}
+
+static bool Goggles_Exposed(const float feet[3], const float eyes[][3], int count)
+{
+	for(int i; i < count; i++)
+	{
+		if(Goggles_SeenBy(feet, eyes[i]))
+			return true;
+	}
+	return false;
+}
+
+static bool Goggles_CanStand(float spot[3])
+{
+	float below[3];
+	below = spot;
+	below[2] -= 190.0;
+	Handle trace = TR_TraceRayFilterEx(spot, below, MASK_NPCSOLID, RayType_EndPoint, HitOnlyWorld, 0);
+	bool ok = TR_DidHit(trace) && !TR_StartSolid(trace);
+	if(ok)
+		TR_GetEndPosition(spot, trace);
+
+	delete trace;
+	if(!ok)
+		return false;
+
+	float up[3];
+	up = spot;
+	up[2] += 4.0;
+	trace = TR_TraceHullFilterEx(up, up, {-24.0, -24.0, 0.0}, {24.0, 24.0, 95.0}, MASK_NPCSOLID, HitOnlyWorld, 0);
+	ok = !TR_DidHit(trace);
+	delete trace;
+	if(!ok)
+		return false;
+
+	return TheNavMesh.GetNearestNavArea(spot, false, 80.0, false, true) != NULL_AREA;
+}
+
+static void Goggles_PickCover(int entity, const float me[3])
+{
+	static float eyes[8][3];
+	int seen;
+	for(int client = 1; client <= MaxClients && seen < sizeof(eyes); client++)
+	{
+		if(!IsClientInGame(client) || !IsPlayerAlive(client) || !IsValidEnemy(entity, client))
+			continue;
+
+		GetClientEyePosition(client, eyes[seen]);
+		if(Goggles_SeenBy(me, eyes[seen]))
+			seen++;
+	}
+
+	if(!seen)
+	{
+		f_GogglesCover[entity] = me;
+		b_GogglesHasCover[entity] = true;
+		return;
+	}
+
+	float spot[3];
+	if(b_GogglesHasCover[entity])
+	{
+		spot = f_GogglesCover[entity];
+		if(!Goggles_Exposed(spot, eyes, seen))
+			return;
+	}
+
+	b_GogglesHasCover[entity] = false;
+	for(float radius = 150.0; radius <= GOGGLES_COVER_RANGE; radius += 100.0)
+	{
+		float best = -1.0;
+		for(int step; step < 12; step++)
+		{
+			float angle = DegToRad(float(step) * 30.0);
+			spot[0] = me[0] + (Cosine(angle) * radius);
+			spot[1] = me[1] + (Sine(angle) * radius);
+			spot[2] = me[2] + 40.0;
+			if(!Goggles_CanStand(spot) || Goggles_Exposed(spot, eyes, seen))
+				continue;
+
+			float nearest = -1.0;
+			for(int i; i < seen; i++)
+			{
+				float dist = GetVectorDistance(spot, eyes[i], true);
+				if(nearest < 0.0 || dist < nearest)
+					nearest = dist;
+			}
+			if(nearest > best)
+			{
+				best = nearest;
+				f_GogglesCover[entity] = spot;
+				b_GogglesHasCover[entity] = true;
+			}
+		}
+		if(b_GogglesHasCover[entity])
+			return;
+	}
+}
+
+static int Goggles_ReloadThink(RaidbossBlueGoggles npc, float gameTime)
+{
+	int entity = npc.index;
+	if(npc.m_iGunType != 2 || f_GogglesSmgNext[entity] <= gameTime || FusionTier() < DIFF_TIER_ULTIMATE)
+	{
+		if(b_GogglesReloading[entity])
+		{
+			b_GogglesReloading[entity] = false;
+			b_GogglesHasCover[entity] = false;
+			npc.m_bAllowBackWalking = false;
+			if(!npc.m_flPiggyFor)
+				npc.m_flSpeed = 290.0;
+		}
+		return 0;
+	}
+
+	if(!b_GogglesReloading[entity])
+	{
+		b_GogglesReloading[entity] = true;
+		b_GogglesHasCover[entity] = false;
+		b_GogglesNoCover[entity] = false;
+		f_GogglesCoverCheck[entity] = 0.0;
+		f_GogglesCoverLeft[entity] = 0.0;
+		i_GogglesCoverStall[entity] = 0;
+		if(npc.m_flSwitchCooldown < f_GogglesSmgNext[entity])
+			npc.m_flSwitchCooldown = f_GogglesSmgNext[entity];
+
+		npc.AddGesture("ACT_MP_RELOAD_STAND_SECONDARY");
+		npc.PlaySMGReloadSound();
+	}
+	if(npc.m_flPiggyFor)
+		return 0;
+
+	npc.m_flSpeed = GOGGLES_SMG_RELOAD_SPEED;
+	npc.m_bAllowBackWalking = true;
+
+	float me[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", me);
+	if(!b_GogglesNoCover[entity] && f_GogglesCoverCheck[entity] < gameTime)
+	{
+		f_GogglesCoverCheck[entity] = gameTime + GOGGLES_COVER_RECHECK;
+		bool had = b_GogglesHasCover[entity];
+		float old[3];
+		old = f_GogglesCover[entity];
+		Goggles_PickCover(entity, me);
+		if(b_GogglesHasCover[entity])
+		{
+			float left = GetVectorDistance(me, f_GogglesCover[entity]);
+			if(!had || GetVectorDistance(old, f_GogglesCover[entity], true) > 1.0 || left < 40.0 || left < f_GogglesCoverLeft[entity] - 10.0)
+			{
+				i_GogglesCoverStall[entity] = 0;
+			}
+			else if(++i_GogglesCoverStall[entity] >= 2)
+			{
+				b_GogglesHasCover[entity] = false;
+				b_GogglesNoCover[entity] = true;
+			}
+			f_GogglesCoverLeft[entity] = left;
+		}
+	}
+
+	if(b_GogglesHasCover[entity])
+	{
+		float there[3];
+		there = f_GogglesCover[entity];
+		if(GetVectorDistance(me, there, true) < 1600.0)
+			return 2;
+
+		npc.SetGoalVector(there, true);
+		return 1;
+	}
+
+	if(npc.m_iTarget > 0)
+	{
+		float vBackoffPos[3];
+		BackoffFromOwnPositionAndAwayFromEnemy(npc, npc.m_iTarget, _, vBackoffPos);
+		npc.SetGoalVector(vBackoffPos, true);
+	}
+	return 1;
 }

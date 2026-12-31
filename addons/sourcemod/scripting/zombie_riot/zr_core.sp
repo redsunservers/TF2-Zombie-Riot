@@ -542,6 +542,8 @@ bool b_SkipSubRoles[MAXPLAYERS];
 bool b_AlwaysShowEnmity[MAXPLAYERS];
 bool b_FriendlyBanners[MAXPLAYERS];
 bool b_AmmoVacuumMounted[MAXPLAYERS];
+bool b_AlwaysShowCastBars[MAXPLAYERS];
+bool b_OnlyTargetCastBars[MAXPLAYERS];
 int Scrap[MAXPLAYERS];
 int PlayStreak[MAXPLAYERS];
 int Ammo_Count_Ready;
@@ -1478,6 +1480,8 @@ void ZR_ClientDisconnect(int client)
 	b_AlwaysShowEnmity[client] = false;
 	b_FriendlyBanners[client] = false;
 	b_AmmoVacuumMounted[client] = false;
+	b_AlwaysShowCastBars[client] = false;
+	b_OnlyTargetCastBars[client] = false;
 }
 
 public void OnMapInit_ZR()
@@ -2321,22 +2325,79 @@ void CheckLastMannStanding(int killed)
 
 	}
 }
-void LastMannDiag_RedPlayers(char[] buffer, int length)
+void LastMannDiag_LogRedPlayers(const char[] diagLabel)
 {
-	buffer[0] = 0;
+	char diagList[1536];
+	char diagEntry[96];
+	int diagPart;
 	for(int client = 1; client <= MaxClients; client++)
 	{
-		if(!IsClientInGame(client) || GetClientTeam(client) != 2 || IsFakeClient(client))
+		if(!IsClientInGame(client) || IsFakeClient(client) || (GetClientTeam(client) != 2 && GetTeam(client) != 2))
 			continue;
 
-		Format(buffer, length, "%s %d(alive %d, teuton %d, down %d, late ok %d, in wave %d, called %d)", buffer, client, IsPlayerAlive(client), TeutonType[client], dieingstate[client], b_AntiLateSpawn_Allow[client], WasHereSinceStartOfWave(client), HasSpecificBuff(client, "Call of the Heartbroken"));
+		FormatEx(diagEntry, sizeof(diagEntry), " %d(T%d/%d a%d t%d d%d l%d w%d c%d)", client, GetClientTeam(client), GetTeam(client), IsPlayerAlive(client), TeutonType[client], dieingstate[client], b_AntiLateSpawn_Allow[client], WasHereSinceStartOfWave(client), HasSpecificBuff(client, "Call of the Heartbroken"));
+		LastMannDiag_ListAdd(diagLabel, diagList, sizeof(diagList), diagPart, diagEntry);
 	}
 
-	if(!buffer[0])
-		strcopy(buffer, length, " none");
+	LastMannDiag_ListEnd(diagLabel, diagList, sizeof(diagList), diagPart);
 }
 
-void CheckAlivePlayers(int killed=0, int Hurtviasdkhook = 0, bool TestLastman = false, bool CheckDownedState = false)
+void LastMannDiag_ListAdd(const char[] diagLabel, char[] diagList, int diagLength, int &diagPart, const char[] diagEntry)
+{
+	if(diagList[0] && strlen(diagList) + strlen(diagEntry) >= diagLength)
+	{
+		diagPart++;
+		LogMessage("[LMS-DIAG] %s, part %d:%s", diagLabel, diagPart, diagList);
+		diagList[0] = 0;
+	}
+
+	StrCat(diagList, diagLength, diagEntry);
+}
+
+void LastMannDiag_ListEnd(const char[] diagLabel, char[] diagList, int diagLength, int diagPart)
+{
+	if(!diagList[0])
+		strcopy(diagList, diagLength, " none");
+
+	LogMessage("[LMS-DIAG] %s, part %d:%s", diagLabel, diagPart + 1, diagList);
+}
+
+void LastMannDiag_Client(int client, char[] buffer, int length)
+{
+	buffer[0] = 0;
+	if(client < 1 || client > MaxClients)
+		return;
+
+	if(!IsClientInGame(client))
+	{
+		Format(buffer, length, "%d(not in game)", client);
+		return;
+	}
+
+	Format(buffer, length, "%N (%d): team %d, zr team %d, bot %d, teuton %d, late ok %d, called %d, alive %d, down %d, downs %d", client, client, GetClientTeam(client), GetTeam(client), IsFakeClient(client), TeutonType[client], b_AntiLateSpawn_Allow[client], HasSpecificBuff(client, "Call of the Heartbroken"), IsPlayerAlive(client), dieingstate[client], i_AmountDowned[client]);
+}
+
+bool LastMann_StandingAnyway(int client, int saved)
+{
+	if(!IsClientInGame(client) || IsFakeClient(client))
+		return false;
+
+	if(GetClientTeam(client) != 2 && GetTeam(client) != 2)
+		return false;
+
+	if(TeutonType[client] != TEUTON_NONE || dieingstate[client] != 0)
+		return false;
+
+	if(HasSpecificBuff(client, "Call of the Heartbroken"))
+		return false;
+
+	if(client != saved && !IsPlayerAlive(client))
+		return false;
+
+	return true;
+}
+
+void CheckAlivePlayers(int killed=0, int Hurtviasdkhook = 0, bool TestLastman = false, bool CheckDownedState = false, int SavedClient = 0)
 {
 	if(!Waves_Started() || Waves_InSetup() || GameRules_GetRoundState() != RoundState_ZombieRiot || Dungeon_CanRespawn() || Arena_Mode())
 	{
@@ -2437,6 +2498,36 @@ void CheckAlivePlayers(int killed=0, int Hurtviasdkhook = 0, bool TestLastman = 
 	}
 	
 
+	if(PlayersLeftNotDowned == 0)
+	{
+		for(int client = 1; client <= MaxClients; client++)
+		{
+			if(client == killed || !LastMann_StandingAnyway(client, SavedClient))
+				continue;
+
+			char standing[256];
+			LastMannDiag_Client(client, standing, sizeof(standing));
+			LogMessage("[LMS-DIAG] standing but not counted, counted now: %s | saved %d, killed %d, hurt %d, downed state %d, alone %d", standing, SavedClient, killed, Hurtviasdkhook, CheckDownedState, b_IsAloneOnServer);
+			if(!b_IsAloneOnServer)
+			{
+				PlayersLeftNotDowned++;
+				PlayersLeftAliveHere++;
+			}
+			else if(i_AmountDowned[client] < 700)
+			{
+				PlayersLeftNotDowned = 99;
+				PlayersLeftAliveHere = 99;
+			}
+			else
+			{
+				PlayersLeftAliveHere = 1;
+				PlayersLeftNotDowned = 1;
+				LastMann_BeforeLastman = false;
+				LastMann = true;
+			}
+		}
+	}
+
 	if(!applied_lastmann_buffs_once)
 	{
 		if(PlayersLeftNotDowned == 1)
@@ -2494,9 +2585,13 @@ void CheckAlivePlayers(int killed=0, int Hurtviasdkhook = 0, bool TestLastman = 
 
 	if(!rogue)
 	{
-		char redPlayers[768];
-		LastMannDiag_RedPlayers(redPlayers, sizeof(redPlayers));
-		LogMessage("[LMS-DIAG] round lost: killed %d, hurt %d, test %d, downed state %d, last man applied %d, lastman %d, alone %d, living players %d | red players:%s", killed, Hurtviasdkhook, TestLastman, CheckDownedState, applied_lastmann_buffs_once, LastMann, b_IsAloneOnServer, PlayersLeftAliveHere, redPlayers);
+		char savedPlayer[256];
+		LastMannDiag_Client(SavedClient, savedPlayer, sizeof(savedPlayer));
+		if(!savedPlayer[0])
+			strcopy(savedPlayer, sizeof(savedPlayer), "none");
+
+		LogMessage("[LMS-DIAG] round lost: killed %d, hurt %d, test %d, downed state %d, last man applied %d, lastman %d, alone %d, living players %d | saved: %s", killed, Hurtviasdkhook, TestLastman, CheckDownedState, applied_lastmann_buffs_once, LastMann, b_IsAloneOnServer, PlayersLeftAliveHere, savedPlayer);
+		LastMannDiag_LogRedPlayers("round lost, red players");
 		ForcePlayerLoss(false);
 	}
 

@@ -60,6 +60,8 @@ void NPC_ConfigSetup()
 	strcopy(data.Icon, sizeof(data.Icon), "duck");
 	NPCList.PushArray(data);
 
+	CastBar_MapStart();
+	AoeKit_MapStart();
 	HeadcrabZombie_OnMapStart_NPC();
 	Fortified_HeadcrabZombie_OnMapStart_NPC();
 	FastZombie_OnMapStart_NPC();
@@ -1634,6 +1636,8 @@ Action NpcSpecificOnTakeDamage(int victim, int &attacker, int &inflictor, float 
 }
 
 //BASES FOR ENEMIES
+#include "npc/cast_bar.sp"
+#include "npc/group_mitigation_spread_aoe.sp"
 #include "npc/dweller/npc_remains.sp"
 #include "npc/expidonsa/npc_expidonsa_base.sp" //ALSO IN RPG!
 #include "npc/dweller/npc_abyss_shared.sp"

@@ -2218,6 +2218,14 @@ public Action Player_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 		TakeDamage_EnableMVM();
 		return Plugin_Handled;
 	}
+#if defined ZR
+	if(!(damagetype & (DMG_TRUEDAMAGE|DMG_FALL)))
+	{
+		damage += GetCurrentDamage * (FT_SwordVulnerability(victim) - Obsession_Resistance(victim));
+		if(damage < 0.0)
+			damage = 0.0;
+	}
+#endif
 	
 	if(damagetype & DMG_TRUEDAMAGE)
 	{
@@ -2395,7 +2403,7 @@ public Action Player_OnTakeDamageAlive_DeathCheck(int victim, int &attacker, int
 					if(b_IsAloneOnServer)
 						i_AmountDowned[victim] = 999;
 					// Trigger lastman
-					CheckAlivePlayers(_,_,_,true);
+					CheckAlivePlayers(_,_,_,true, victim);
 					//We trigger lastman if we hit this
 				}
 			}
@@ -4077,7 +4085,17 @@ void LastMannDiag_LethalHit(int victim, float damage, int health)
 
 	nextLog[victim] = engineTime + 1.0;
 
-	char others[192];
+	LogMessage("[LMS-DIAG] lethal hit on %N (%d): damage %.0f, health %d, down %d, downs %d, save cooldown %.1f, specter %d, late ok %d, in wave %d, called %d, teuton %d | before %d, lastman %d, alone %d, applied %d | round state %d, setup %d, modifier %d, raid %d",
+		victim, victim, damage, health, dieingstate[victim], i_AmountDowned[victim], f_OneShotProtectionTimer[victim] - GetGameTime(), SpecterCheckIfAutoRevive(victim),
+		b_AntiLateSpawn_Allow[victim], WasHereSinceStartOfWave(victim), HasSpecificBuff(victim, "Call of the Heartbroken"), TeutonType[victim],
+		LastMann_BeforeLastman, LastMann, b_IsAloneOnServer, applied_lastmann_buffs_once,
+		GameRules_GetRoundState(), Waves_InSetup(), ZR_Get_Modifier(), EntRefToEntIndex(RaidBossActive) != -1);
+
+	char diagLabel[192];
+	FormatEx(diagLabel, sizeof(diagLabel), "lethal hit on %N (%d), other living players", victim, victim);
+	char others[1536];
+	char diagEntry[96];
+	int diagPart;
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(client == victim || !IsClientInGame(client) || GetClientTeam(client) != 2 || IsFakeClient(client))
@@ -4086,17 +4104,11 @@ void LastMannDiag_LethalHit(int victim, float damage, int health)
 		if(!IsPlayerAlive(client) || TeutonType[client] != TEUTON_NONE)
 			continue;
 
-		Format(others, sizeof(others), "%s %d(down %d, downs %d, late ok %d, in wave %d, called %d)", others, client, dieingstate[client], i_AmountDowned[client], b_AntiLateSpawn_Allow[client], WasHereSinceStartOfWave(client), HasSpecificBuff(client, "Call of the Heartbroken"));
+		FormatEx(diagEntry, sizeof(diagEntry), " %d(down %d, downs %d, late ok %d, in wave %d, called %d)", client, dieingstate[client], i_AmountDowned[client], b_AntiLateSpawn_Allow[client], WasHereSinceStartOfWave(client), HasSpecificBuff(client, "Call of the Heartbroken"));
+		LastMannDiag_ListAdd(diagLabel, others, sizeof(others), diagPart, diagEntry);
 	}
 
-	if(!others[0])
-		strcopy(others, sizeof(others), " none");
-
-	LogMessage("[LMS-DIAG] lethal hit on %N (%d): damage %.0f, health %d, down %d, downs %d, save cooldown %.1f, specter %d, late ok %d, in wave %d, called %d, teuton %d | before %d, lastman %d, alone %d, applied %d | round state %d, setup %d, modifier %d, raid %d | other living players:%s",
-		victim, victim, damage, health, dieingstate[victim], i_AmountDowned[victim], f_OneShotProtectionTimer[victim] - GetGameTime(), SpecterCheckIfAutoRevive(victim),
-		b_AntiLateSpawn_Allow[victim], WasHereSinceStartOfWave(victim), HasSpecificBuff(victim, "Call of the Heartbroken"), TeutonType[victim],
-		LastMann_BeforeLastman, LastMann, b_IsAloneOnServer, applied_lastmann_buffs_once,
-		GameRules_GetRoundState(), Waves_InSetup(), ZR_Get_Modifier(), EntRefToEntIndex(RaidBossActive) != -1, others);
+	LastMannDiag_ListEnd(diagLabel, others, sizeof(others), diagPart);
 }
 
 bool PlayersLeftAlive(int victim)

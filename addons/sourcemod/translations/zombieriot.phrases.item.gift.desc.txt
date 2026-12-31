@@ -2333,17 +2333,33 @@
 	{
 		"en"	"Hard"
 	}
+	"Hard Desc"
+	{
+		"en"	"Slightly more challenging than the standard mode of play, for those who want a small challenge"
+	}
 	"Extreme"
 	{
 		"en"	"Extreme"
+	}
+	"Extreme Desc"
+	{
+		"en"	"Generally more challenging than standard gameplay, for those who want a substantial challenge"
 	}
 	"Savage"
 	{
 		"en"	"Savage"
 	}
+	"Savage Desc"
+	{
+		"en"	"Significantly more challenging than standard gameplay and some new mechanics, for those who want to push their skill."
+	}
 	"Ultimate"
 	{
 		"en"	"Ultimate"
+	}
+	"Ultimate Desc"
+	{
+		"en"	"Only those who have mastered the gamemode can hope to challenge this mode, adds alot more mechanics that demand team work and gamemode knowledge."
 	}
 	"Old Times"
 	{

@@ -355,6 +355,7 @@ static void Enmity_RangedSave()
 
 void Enmity_ConfigSetup()
 {
+	Obsession_Setup();
 	Enmity_RangedSave();
 	for(int id; id < ENMITY_NPC_IDS; id++)
 	{
@@ -723,9 +724,10 @@ static float Enmity_PlayerBase(int client)
 
 static float Enmity_Conditional(int npc, int client, float distance)
 {
+	float swordTaunt = FT_SwordTaunt(npc, client) + Obsession_Taunt(npc, client);
 	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
 	if(weapon <= MaxClients || weapon >= MAXENTITIES)
-		return 0.0;
+		return swordTaunt;
 
 	float value;
 	if(WeaponBurning[weapon] != 0.0 && IgniteFor[npc] > 0)
@@ -755,12 +757,17 @@ static float Enmity_Conditional(int npc, int client, float distance)
 				value += ENMITY_PURGE_NEAR;
 		}
 	}
-	return value;
+	return value + swordTaunt;
 }
 
 static float Enmity_Total(int npc, int client, float distance)
 {
 	return Enmity_PlayerBase(client) + RelEnmity[npc][client] + Enmity_Conditional(npc, client, distance);
+}
+
+float Enmity_TotalFor(int npc, int client)
+{
+	return Enmity_Total(npc, client, Enmity_Distance(npc, client));
 }
 
 static float Enmity_Distance(int npc, int client)
@@ -1965,4 +1972,267 @@ static int Enmity_RapierOff(int client)
 		count++;
 	}
 	return count;
+}
+
+#define OBSESSION_BUFF			"Mark of Obsession"
+#define OBSESSION_RESIST		0.25
+#define OBSESSION_TAUNT			1000000.0
+#define OBSESSION_TICK			0.1
+#define OBSESSION_HEAD			82.0
+#define OBSESSION_SHOW_SPRITE	1
+#define OBSESSION_SHOW_MODEL	0
+#define OBSESSION_SPRITE		"zombie_riot/obsession/obsession_mark.vmt"
+#define OBSESSION_SPRITE_SIZE	48.0
+#define OBSESSION_SPRITE_POINT	"head"
+#define OBSESSION_MODEL			"models/props_halloween/eyeball_projectile.mdl"
+#define OBSESSION_MODEL_UP		290.0
+
+static int Obs_Npc[MAXPLAYERS + 1] = {INVALID_ENT_REFERENCE, ...};
+static float Obs_Until[MAXPLAYERS + 1];
+static float Obs_TextNext[MAXPLAYERS + 1];
+static int Obs_Sprite[MAXPLAYERS + 1] = {INVALID_ENT_REFERENCE, ...};
+static int Obs_Model[MAXPLAYERS + 1] = {INVALID_ENT_REFERENCE, ...};
+static Handle Obs_Timer;
+static int Obs_FollowTick = -10;
+
+static void Obsession_Setup()
+{
+	PrecacheModel(OBSESSION_SPRITE);
+#if OBSESSION_SHOW_MODEL
+	PrecacheModel(OBSESSION_MODEL);
+#endif
+
+	StatusEffect data;
+	data.Blank();
+	strcopy(data.BuffName, sizeof(data.BuffName), OBSESSION_BUFF);
+	strcopy(data.HudDisplay, sizeof(data.HudDisplay), "👁");
+	strcopy(data.AboveEnemyDisplay, sizeof(data.AboveEnemyDisplay), "");
+	data.Positive = false;
+	data.ShouldScaleWithPlayerCount = false;
+	data.Slot = 0;
+	data.SlotPriority = 0;
+	StatusEffect_AddGlobal(data);
+}
+
+void Obsession_Apply(int npc, int client, float duration, bool single = true)
+{
+	if(client < 1 || client > MaxClients || !IsClientInGame(client) || !IsPlayerAlive(client) || duration <= 0.0)
+		return;
+
+	if(npc <= MaxClients || npc >= MAXENTITIES || !IsValidEntity(npc))
+		return;
+
+	int ref = EntIndexToEntRef(npc);
+	if(single)
+	{
+		for(int other = 1; other <= MaxClients; other++)
+		{
+			if(other != client && Obs_Until[other] != 0.0 && Obs_Npc[other] == ref)
+				Obsession_Remove(other);
+		}
+	}
+
+	Obs_Npc[client] = ref;
+	Obs_Until[client] = GetGameTime() + duration;
+	ApplyStatusEffect(npc, client, OBSESSION_BUFF, duration);
+	Obsession_Show(client);
+	if(!Obs_Timer)
+		Obs_Timer = CreateTimer(OBSESSION_TICK, Obsession_Tick, _, TIMER_REPEAT);
+}
+
+void Obsession_Remove(int client)
+{
+	if(client < 1 || client > MaxClients || Obs_Until[client] == 0.0)
+		return;
+
+	Obs_Until[client] = 0.0;
+	Obs_Npc[client] = INVALID_ENT_REFERENCE;
+	Obsession_KillEntity(Obs_Sprite[client]);
+	Obsession_KillEntity(Obs_Model[client]);
+	if(IsClientInGame(client))
+		RemoveSpecificBuff(client, OBSESSION_BUFF);
+}
+
+stock bool Obsession_Has(int client)
+{
+	return (client > 0 && client <= MaxClients && Obs_Until[client] > GetGameTime());
+}
+
+float Obsession_Taunt(int npc, int client)
+{
+	if(client < 1 || client > MaxClients || Obs_Until[client] <= GetGameTime())
+		return 0.0;
+
+	if(npc <= MaxClients || EntRefToEntIndex(Obs_Npc[client]) != npc)
+		return 0.0;
+
+	return OBSESSION_TAUNT;
+}
+
+float Obsession_Resistance(int client)
+{
+	if(client < 1 || client > MaxClients || Obs_Until[client] <= GetGameTime())
+		return 0.0;
+
+	return OBSESSION_RESIST;
+}
+
+static void Obsession_KillEntity(int &ref)
+{
+	int entity = EntRefToEntIndex(ref);
+	if(entity > MaxClients && IsValidEntity(entity))
+		RemoveEntity(entity);
+
+	ref = INVALID_ENT_REFERENCE;
+}
+
+static void Obsession_Show(int client)
+{
+	float pos[3];
+	int entity;
+#if OBSESSION_SHOW_SPRITE
+	entity = EntRefToEntIndex(Obs_Sprite[client]);
+	if(entity <= MaxClients || !IsValidEntity(entity))
+	{
+		GetClientAbsOrigin(client, pos);
+		pos[2] += OBSESSION_HEAD;
+		entity = CreateEntityByName("env_sprite");
+		if(entity != -1)
+		{
+			DispatchKeyValue(entity, "model", OBSESSION_SPRITE);
+			DispatchKeyValueFloat(entity, "scale", OBSESSION_SPRITE_SIZE);
+			DispatchKeyValue(entity, "rendermode", "7");
+			DispatchKeyValue(entity, "rendercolor", "255 255 255");
+			DispatchKeyValue(entity, "renderamt", "255");
+			DispatchSpawn(entity);
+			ActivateEntity(entity);
+			if(HasEntProp(entity, Prop_Send, "m_bWorldSpaceScale"))
+				SetEntProp(entity, Prop_Send, "m_bWorldSpaceScale", 1);
+
+			AcceptEntityInput(entity, "ShowSprite");
+			TeleportEntity(entity, pos, NULL_VECTOR, NULL_VECTOR);
+			Obs_Sprite[client] = EntIndexToEntRef(entity);
+		}
+	}
+#endif
+#if OBSESSION_SHOW_MODEL
+	entity = EntRefToEntIndex(Obs_Model[client]);
+	if(entity <= MaxClients || !IsValidEntity(entity))
+	{
+		GetClientAbsOrigin(client, pos);
+		pos[2] += OBSESSION_MODEL_UP;
+		entity = CreateEntityByName("prop_dynamic_override");
+		if(entity != -1)
+		{
+			DispatchKeyValue(entity, "model", OBSESSION_MODEL);
+			DispatchKeyValue(entity, "solid", "0");
+			DispatchKeyValue(entity, "disableshadows", "1");
+			DispatchSpawn(entity);
+			TeleportEntity(entity, pos, NULL_VECTOR, NULL_VECTOR);
+			Obs_Model[client] = EntIndexToEntRef(entity);
+		}
+	}
+#endif
+	Obsession_Place(client);
+	int tick = GetGameTickCount();
+	if(tick < Obs_FollowTick || tick - Obs_FollowTick > 1)
+	{
+		Obs_FollowTick = tick;
+		RequestFrame(Obsession_Follow);
+	}
+}
+
+static void Obsession_Place(int client)
+{
+	float modelUp = OBSESSION_MODEL_UP;
+	float pos[3];
+	float spot[3];
+	GetClientAbsOrigin(client, pos);
+	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", spot);
+	ScaleVector(spot, GetTickInterval());
+	AddVectors(pos, spot, pos);
+	int entity = EntRefToEntIndex(Obs_Sprite[client]);
+	if(entity > MaxClients && IsValidEntity(entity))
+	{
+		int point = view_as<CBaseAnimating>(client).LookupAttachment(OBSESSION_SPRITE_POINT);
+		if(point > 0)
+		{
+			if(GetEntPropEnt(entity, Prop_Send, "m_hAttachedToEntity") != client)
+			{
+				SetEntPropEnt(entity, Prop_Send, "m_hAttachedToEntity", client);
+			}
+
+			if(GetEntProp(entity, Prop_Send, "m_nAttachment") != point)
+				SetEntProp(entity, Prop_Send, "m_nAttachment", point);
+		}
+		else if(GetEntPropEnt(entity, Prop_Send, "m_hAttachedToEntity") != -1)
+		{
+			SetEntPropEnt(entity, Prop_Send, "m_hAttachedToEntity", -1);
+		}
+
+		spot = pos;
+		spot[2] += OBSESSION_HEAD;
+		SDKCall_SetLocalOrigin(entity, spot);
+	}
+
+	entity = EntRefToEntIndex(Obs_Model[client]);
+	if(entity > MaxClients && IsValidEntity(entity))
+	{
+		spot = pos;
+		spot[2] += modelUp;
+		SDKCall_SetLocalOrigin(entity, spot);
+	}
+}
+
+static void Obsession_Follow()
+{
+	bool found;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(Obs_Until[client] == 0.0 || !IsClientInGame(client))
+			continue;
+
+		found = true;
+		Obsession_Place(client);
+	}
+
+	if(found)
+	{
+		Obs_FollowTick = GetGameTickCount();
+		RequestFrame(Obsession_Follow);
+	}
+	else
+	{
+		Obs_FollowTick = -10;
+	}
+}
+
+static Action Obsession_Tick(Handle timer)
+{
+	float now = GetGameTime();
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(Obs_Until[client] == 0.0)
+			continue;
+
+		int npc = EntRefToEntIndex(Obs_Npc[client]);
+		bool over = (Obs_Until[client] <= now || !IsClientInGame(client) || !IsPlayerAlive(client) || dieingstate[client] != 0);
+		if(!over)
+			over = (npc <= MaxClients || !IsValidEntity(npc) || b_NpcHasDied[npc] || !HasSpecificBuff(client, OBSESSION_BUFF));
+
+		if(over)
+		{
+			Obsession_Remove(client);
+			continue;
+		}
+
+		if(Obs_TextNext[client] > now)
+			continue;
+
+		Obs_TextNext[client] = now + 0.5;
+		SetGlobalTransTarget(client);
+		SetHudTextParams(-1.0, 0.42, 0.6, 255, 120, 120, 255);
+		ShowSyncHudText(client, SyncHud_Notifaction, "%s is targeting you for a dangerous attack!", NpcStats_ReturnNpcName(npc));
+	}
+	return Plugin_Continue;
 }

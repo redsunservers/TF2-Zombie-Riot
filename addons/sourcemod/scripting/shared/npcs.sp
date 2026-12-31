@@ -2480,6 +2480,10 @@ stock void Calculate_And_Display_hp(int attacker, int victim, float damage, bool
 		return;
 	if(attacker <= MaxClients)
 	{
+#if defined ZR
+		if(damage > 0.0 && !ignore && !DontForward)
+			CastBar_NoteHit(attacker, victim);
+#endif
 		//If a raid hud update happens, it should prefer to update it incase you attack something in the same frame or whaatever.
 		if(RaidHudForce)
 		{
