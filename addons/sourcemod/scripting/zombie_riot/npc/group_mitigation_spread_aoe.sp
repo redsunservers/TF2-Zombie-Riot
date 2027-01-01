@@ -9,9 +9,6 @@ static bool AOEKIT_WANT_ARROWS = true;
 static bool g_AoeKitFillCircleOk;
 static bool g_GroupMitArrowOk;
 static bool g_AoeKitWatchdogUp;
-#if defined AOEKIT_DEV_COMMANDS
-static bool g_AoeKitCmdReg;
-#endif
 static int g_AoeKitAttackAttr;
 
 #define AOEKIT_ATTR_NONE 0
@@ -27,7 +24,6 @@ static float AOEKIT_FILL_FLAT_PITCH = 90.0;
 #define AOEKIT_FILL_MODEL_SQUARE "models/laststand/fill_square.mdl"
 static bool g_AoeKitFillUseModels;
 
-static bool AOEKIT_FILL_DEBUG = false;
 static float AOEKIT_FILL_ANCHOR_UP = 0.0;
 static float AOEKIT_FILL_ANCHOR_RIGHT = 0.0;
 static float AOEKIT_FILL_WORLD_OFF[3] = { -1.0, 3.0, 0.0 };
@@ -53,12 +49,8 @@ static bool g_AoeKitFillScaleWarned;
 #define AOEKIT_FILL_REG 128
 static int g_AoeKitFillRegRef[AOEKIT_FILL_REG];
 static int g_AoeKitFillRegType[AOEKIT_FILL_REG];
-static char g_AoeKitFillRegMat[AOEKIT_FILL_REG][PLATFORM_MAX_PATH];
-static bool g_AoeKitFillRegLogged[AOEKIT_FILL_REG];
-static float g_AoeKitFillRegPos[AOEKIT_FILL_REG][3];
 static float g_AoeKitFillRegHalf[AOEKIT_FILL_REG];
 static float g_AoeKitFillRegAng[AOEKIT_FILL_REG][3];
-static bool g_AoeKitFillDbgTimer;
 
 static int g_AoeKitLaser;
 
@@ -86,8 +78,6 @@ static const char g_SpreadAOE_SkullIconText[] = "☠";
 #define AOEKIT_RESULT_DETONATED 1
 #define AOEKIT_RESULT_CANCELLED 2
 
-static int g_GroupMitTestSlot = -1;
-static Handle g_GroupMitTestTimer = null;
 
 static stock bool AoeKit_GateMaterial(const char[] vmtRel)
 {
@@ -151,7 +141,7 @@ static stock int AoeKit_FillRegFind(int ref)
 	return -1;
 }
 
-static stock void AoeKit_FillRegStore(int ref, const float pos[3], float halfSize, const float ang[3], int fillType, const char[] mat = "")
+static stock void AoeKit_FillRegStore(int ref, float halfSize, const float ang[3], int fillType)
 {
 	int slot = AoeKit_FillRegFind(ref);
 	if(slot == -1)
@@ -161,12 +151,9 @@ static stock void AoeKit_FillRegStore(int ref, const float pos[3], float halfSiz
 
 	g_AoeKitFillRegRef[slot] = ref;
 	g_AoeKitFillRegType[slot] = fillType;
-	g_AoeKitFillRegLogged[slot] = false;
-	strcopy(g_AoeKitFillRegMat[slot], PLATFORM_MAX_PATH, mat);
 	g_AoeKitFillRegHalf[slot] = halfSize;
 	for(int ax; ax < 3; ax++)
 	{
-		g_AoeKitFillRegPos[slot][ax] = pos[ax];
 		g_AoeKitFillRegAng[slot][ax] = ang[ax];
 	}
 }
@@ -191,144 +178,6 @@ static stock void AoeKit_FillCompPos(const float pos[3], float halfSize, const f
 			+ (((right[ax] * AOEKIT_FILL_ANCHOR_RIGHT) + (up[ax] * AOEKIT_FILL_ANCHOR_UP)) * halfSize)
 			+ (up[ax] * typeUp) + (right[ax] * typeRight);
 	out[2] += 4.0 + typeZ;
-}
-
-public Action AoeKit_FillDebugTimer(Handle timer)
-{
-	if(!AOEKIT_FILL_DEBUG)
-	{
-		g_AoeKitFillDbgTimer = false;
-		return Plugin_Stop;
-	}
-
-	for(int i; i < AOEKIT_FILL_REG; i++)
-	{
-		if(!g_AoeKitFillRegRef[i])
-			continue;
-
-		int spr = EntRefToEntIndex(g_AoeKitFillRegRef[i]);
-		if(spr <= MaxClients || !IsValidEntity(spr))
-		{
-			g_AoeKitFillRegRef[i] = 0;
-			continue;
-		}
-
-		spawnRing_Vectors(g_AoeKitFillRegPos[i], 40.0, 0.0, 0.0, 6.0, AOEKIT_LASERBEAM, 0, 255, 0, 255, 1, 0.55, 4.0, 0.1, 3);
-		spawnRing_Vectors(g_AoeKitFillRegPos[i], 68.0, 0.0, 0.0, 6.0, AOEKIT_LASERBEAM, 0, 255, 0, 255, 1, 0.55, 4.0, 0.1, 3);
-
-		float at[3];
-		GetEntPropVector(spr, Prop_Data, "m_vecAbsOrigin", at);
-		spawnRing_Vectors(at, 24.0, 0.0, 0.0, 6.0, AOEKIT_LASERBEAM, 255, 0, 255, 255, 1, 0.55, 4.0, 0.1, 3);
-
-		int mCol[4];
-		mCol[0] = 255;
-		mCol[1] = 0;
-		mCol[2] = 255;
-		mCol[3] = 255;
-		float top[3];
-		top = at;
-		top[2] += 140.0;
-		TE_SetupBeamPoints(at, top, g_AoeKitLaser, -1, 0, 0, 0.55, 3.0, 3.0, 0, 0.0, mCol, 0);
-		TE_SendToAll();
-
-		if(!g_AoeKitFillRegLogged[i])
-		{
-			g_AoeKitFillRegLogged[i] = true;
-			float angNow[3];
-			GetEntPropVector(spr, Prop_Data, "m_angRotation", angNow);
-			LogMessage("fill dbg ref %d type %d mat \"%s\": want (%.0f %.0f %.0f) half %.0f ang (%.0f %.0f %.0f) -> ent (%.0f %.0f %.0f) ang (%.0f %.0f %.0f) DELTA (%.0f %.0f %.0f)",
-				g_AoeKitFillRegRef[i], g_AoeKitFillRegType[i], g_AoeKitFillRegMat[i],
-				g_AoeKitFillRegPos[i][0], g_AoeKitFillRegPos[i][1], g_AoeKitFillRegPos[i][2],
-				g_AoeKitFillRegHalf[i],
-				g_AoeKitFillRegAng[i][0], g_AoeKitFillRegAng[i][1], g_AoeKitFillRegAng[i][2],
-				at[0], at[1], at[2], angNow[0], angNow[1], angNow[2],
-				at[0] - g_AoeKitFillRegPos[i][0], at[1] - g_AoeKitFillRegPos[i][1], at[2] - g_AoeKitFillRegPos[i][2]);
-		}
-	}
-	return Plugin_Continue;
-}
-
-public Action AoeKit_FillDebugCmd(int client, int args)
-{
-	if(args >= 1)
-		AOEKIT_FILL_DEBUG = (GetCmdArgInt(1) != 0);
-	else
-		AOEKIT_FILL_DEBUG = !AOEKIT_FILL_DEBUG;
-
-	if(AOEKIT_FILL_DEBUG)
-	{
-		for(int i; i < AOEKIT_FILL_REG; i++)
-			g_AoeKitFillRegLogged[i] = false;
-
-		if(!g_AoeKitFillDbgTimer)
-		{
-			g_AoeKitFillDbgTimer = true;
-			CreateTimer(0.5, AoeKit_FillDebugTimer, _, TIMER_REPEAT);
-		}
-	}
-
-	ReplyToCommand(client, "[aoe kit] fill debug %s - green ring = intended, magenta = actual. Deltas and materials go to the server log.",
-		AOEKIT_FILL_DEBUG ? "ON" : "off");
-	return Plugin_Handled;
-}
-
-static stock void AoeKit_FillReapplyAll()
-{
-	for(int i; i < AOEKIT_FILL_REG; i++)
-	{
-		if(!g_AoeKitFillRegRef[i])
-			continue;
-
-		int spr = EntRefToEntIndex(g_AoeKitFillRegRef[i]);
-		if(spr <= MaxClients || !IsValidEntity(spr))
-		{
-			g_AoeKitFillRegRef[i] = 0;
-			continue;
-		}
-
-		float at[3], angNow[3];
-		AoeKit_FillCompPos(g_AoeKitFillRegPos[i], g_AoeKitFillRegHalf[i], g_AoeKitFillRegAng[i], g_AoeKitFillRegType[i], at);
-		for(int ax; ax < 3; ax++)
-			angNow[ax] = g_AoeKitFillRegAng[i][ax];
-		TeleportEntity(spr, at, angNow, NULL_VECTOR);
-		AoeKit_FillForceTransmit(spr);
-	}
-}
-
-public Action AoeKit_FillOffsetCmd(int client, int args)
-{
-	char buf[16];
-	if(args >= 2)
-	{
-		GetCmdArg(1, buf, sizeof(buf));
-		AOEKIT_FILL_WORLD_OFF[0] = StringToFloat(buf);
-		GetCmdArg(2, buf, sizeof(buf));
-		AOEKIT_FILL_WORLD_OFF[1] = StringToFloat(buf);
-		if(args >= 3)
-		{
-			GetCmdArg(3, buf, sizeof(buf));
-			AOEKIT_FILL_WORLD_OFF[2] = StringToFloat(buf);
-		}
-		if(args >= 5)
-		{
-			GetCmdArg(4, buf, sizeof(buf));
-			AOEKIT_FILL_ANCHOR_UP = StringToFloat(buf);
-			GetCmdArg(5, buf, sizeof(buf));
-			AOEKIT_FILL_ANCHOR_RIGHT = StringToFloat(buf);
-		}
-		AoeKit_FillReapplyAll();
-	}
-
-	int live;
-	for(int i; i < AOEKIT_FILL_REG; i++)
-	{
-		if(g_AoeKitFillRegRef[i])
-			live++;
-	}
-	ReplyToCommand(client, "[fills] world (%.0f %.0f %.0f) | anchor up %.2f right %.2f | applied to %d live fills",
-		AOEKIT_FILL_WORLD_OFF[0], AOEKIT_FILL_WORLD_OFF[1], AOEKIT_FILL_WORLD_OFF[2],
-		AOEKIT_FILL_ANCHOR_UP, AOEKIT_FILL_ANCHOR_RIGHT, live);
-	return Plugin_Handled;
 }
 
 static stock void AoeKit_FillForceTransmit(int ent)
@@ -365,12 +214,7 @@ static stock int AoeKit_FillSpriteCreate(float pos[3], float halfSize, float yaw
 		AoeKit_FillForceTransmit(prop);
 
 		int propRef = EntIndexToEntRef(prop);
-		AoeKit_FillRegStore(propRef, pos, halfSize, ang, fillType, (shape == 1) ? AOEKIT_FILL_MODEL_SQUARE : AOEKIT_FILL_MODEL_DISC);
-		if(AOEKIT_FILL_DEBUG && !g_AoeKitFillDbgTimer)
-		{
-			g_AoeKitFillDbgTimer = true;
-			CreateTimer(0.5, AoeKit_FillDebugTimer, _, TIMER_REPEAT);
-		}
+		AoeKit_FillRegStore(propRef, halfSize, ang, fillType);
 		return propRef;
 	}
 
@@ -422,12 +266,7 @@ static stock int AoeKit_FillSpriteCreate(float pos[3], float halfSize, float yaw
 	AoeKit_FillForceTransmit(spr);
 
 	int ref = EntIndexToEntRef(spr);
-	AoeKit_FillRegStore(ref, pos, halfSize, ang, fillType, fillMat);
-	if(AOEKIT_FILL_DEBUG && !g_AoeKitFillDbgTimer)
-	{
-		g_AoeKitFillDbgTimer = true;
-		CreateTimer(0.5, AoeKit_FillDebugTimer, _, TIMER_REPEAT);
-	}
+	AoeKit_FillRegStore(ref, halfSize, ang, fillType);
 	return ref;
 }
 
@@ -448,9 +287,6 @@ stock void AoeKit_DiscMove(int ref, float center[3])
 	int slot = AoeKit_FillRegFind(ref);
 	if(slot != -1)
 	{
-		for(int ax; ax < 3; ax++)
-			g_AoeKitFillRegPos[slot][ax] = center[ax];
-
 		float at[3];
 		AoeKit_FillCompPos(center, g_AoeKitFillRegHalf[slot], g_AoeKitFillRegAng[slot], g_AoeKitFillRegType[slot], at);
 		TeleportEntity(spr, at, NULL_VECTOR, NULL_VECTOR);
@@ -516,143 +352,12 @@ stock void AoeKit_DrawBigRing(const float center[3], float radius, float zOff, i
 static float f_GroupMit_ArrowOff[3] = {0.0, 0.0, 0.0};
 static float f_GroupMit_ArrowScale = 0.5;
 static float f_GroupMit_ArrowYawOff = 0.0;
-static bool g_GroupMitArrowDebug = false;
-
-public Action GroupMitigation_ArrowOffsetCmd(int client, int args)
-{
-	if(args >= 2)
-	{
-		char buf[16];
-		GetCmdArg(1, buf, sizeof(buf));
-		f_GroupMit_ArrowOff[0] = StringToFloat(buf);
-		GetCmdArg(2, buf, sizeof(buf));
-		f_GroupMit_ArrowOff[1] = StringToFloat(buf);
-		if(args >= 3)
-		{
-			GetCmdArg(3, buf, sizeof(buf));
-			f_GroupMit_ArrowOff[2] = StringToFloat(buf);
-		}
-	}
-	if(client > 0)
-		PrintToChat(client, "[AOE] Arrow offset: %.1f %.1f %.1f",
-			f_GroupMit_ArrowOff[0], f_GroupMit_ArrowOff[1], f_GroupMit_ArrowOff[2]);
-	GroupMitigation_TetherArrowRespawnAll();
-	return Plugin_Handled;
-}
-
-public Action GroupMitigation_ArrowScaleCmd(int client, int args)
-{
-	if(args >= 1)
-	{
-		char buf[16];
-		GetCmdArg(1, buf, sizeof(buf));
-		float parsed = StringToFloat(buf);
-		if(parsed > 0.0)
-			f_GroupMit_ArrowScale = parsed;
-	}
-	if(client > 0)
-		PrintToChat(client, "[AOE] Arrow scale: %.3f", f_GroupMit_ArrowScale);
-	GroupMitigation_TetherArrowRespawnAll();
-	return Plugin_Handled;
-}
-
-public Action GroupMitigation_ArrowYawCmd(int client, int args)
-{
-	if(args >= 1)
-	{
-		char buf[16];
-		GetCmdArg(1, buf, sizeof(buf));
-		f_GroupMit_ArrowYawOff = StringToFloat(buf);
-	}
-	if(client > 0)
-		PrintToChat(client, "[AOE] Arrow yaw offset: %.1f", f_GroupMit_ArrowYawOff);
-	GroupMitigation_TetherArrowRespawnAll();
-	return Plugin_Handled;
-}
-
-public Action GroupMitigation_ArrowDebugCmd(int client, int args)
-{
-	g_GroupMitArrowDebug = !g_GroupMitArrowDebug;
-	if(client > 0)
-		PrintToChat(client, "[AOE] Arrow debug %s", g_GroupMitArrowDebug ? "ON: green pin = intended arrow center, green line = intended direction" : "OFF");
-	return Plugin_Handled;
-}
 
 static stock void GroupMitigation_TetherArrowApplyOff(float pos[3], float at[3])
 {
 	at[0] = pos[0] + f_GroupMit_ArrowOff[0];
 	at[1] = pos[1] + f_GroupMit_ArrowOff[1];
 	at[2] = pos[2] + f_GroupMit_ArrowOff[2];
-}
-
-public Action GroupMitigation_TestCmd(int client, int args)
-{
-	if(client <= 0 || client > MaxClients || !IsClientInGame(client))
-		return Plugin_Handled;
-
-	if(g_GroupMitTestSlot >= 0)
-	{
-		int tcaster = GroupMitigationSlot_CasterIndex(g_GroupMitTestSlot);
-		GroupMitigationSlot_Cancel(g_GroupMitTestSlot);
-		g_GroupMitTestSlot = -1;
-		GroupMitigation_StopLoopFor(tcaster);
-		if(g_GroupMitTestTimer != null)
-		{
-			delete g_GroupMitTestTimer;
-			g_GroupMitTestTimer = null;
-		}
-		PrintToChat(client, "[AOE] Test group mitigation marker cancelled.");
-		return Plugin_Handled;
-	}
-
-	float testRadius = 200.0;
-	if(args >= 1)
-	{
-		char buf[16];
-		GetCmdArg(1, buf, sizeof(buf));
-		float parsed = StringToFloat(buf);
-		if(parsed > 0.0)
-			testRadius = parsed;
-	}
-
-	float pos[3];
-	GetClientAbsOrigin(client, pos);
-
-	int slot = GroupMitigationSlot_Create(client, client, testRadius, 0.0, 999.0);
-	if(slot < 0)
-	{
-		PrintToChat(client, "[AOE] Failed to create test group mitigation marker (pool full).");
-		return Plugin_Handled;
-	}
-
-	GroupMitigationSlot_SetFixedCenter(slot, pos);
-	g_GroupMitTestSlot = slot;
-
-	g_GroupMitTestTimer = CreateTimer(0.05, GroupMitigation_TestThink, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-
-	PrintToChat(client, "[AOE] Test group mitigation marker at %.0f %.0f %.0f  radius %.0f.  Walk away to see tether arrows.  Run again to cancel.",
-		pos[0], pos[1], pos[2], testRadius);
-	return Plugin_Handled;
-}
-
-public Action GroupMitigation_TestThink(Handle timer)
-{
-	if(g_GroupMitTestSlot < 0)
-	{
-		g_GroupMitTestTimer = null;
-		return Plugin_Stop;
-	}
-
-	int result = GroupMitigationSlot_Think(g_GroupMitTestSlot);
-	if(result != AOEKIT_RESULT_ACTIVE)
-	{
-		GroupMitigation_StopLoopFor(GroupMitigationSlot_CasterIndex(g_GroupMitTestSlot));
-		g_GroupMitTestSlot = -1;
-		g_GroupMitTestTimer = null;
-		return Plugin_Stop;
-	}
-
-	return Plugin_Continue;
 }
 
 static stock int GroupMitigation_TetherArrowCreate(float pos[3], float yawDeg, int r, int g, int b, int alpha)
@@ -769,18 +474,6 @@ static float f_GroupMit_NextDraw[GROUPMIT_POOL];
 static float f_GroupMit_NextSound[MAXENTITIES];
 
 static int i_GroupMit_TetherArrowRef[GROUPMIT_POOL][MAXPLAYERS + 1];
-
-static stock void GroupMitigation_TetherArrowRespawnAll()
-{
-	for(int slot; slot < GROUPMIT_POOL; slot++)
-	{
-		for(int cl = 1; cl <= MaxClients; cl++)
-		{
-			if(i_GroupMit_TetherArrowRef[slot][cl])
-				GroupMitigation_TetherArrowDestroy(i_GroupMit_TetherArrowRef[slot][cl]);
-		}
-	}
-}
 
 static bool b_GroupMit_FixedCenter[GROUPMIT_POOL];
 static float f_GroupMit_FixedPos[GROUPMIT_POOL][3];
@@ -963,22 +656,6 @@ stock void GroupMitigationSlot_Cancel(int slot)
 			GroupMitigation_TetherArrowDestroy(i_GroupMit_TetherArrowRef[slot][cl]);
 		AoeKit_RemoveTextRef(i_GroupMit_CountRef[slot]);
 		b_GroupMit_Active[slot] = false;
-	}
-}
-
-static int GroupMitigationSlot_CasterIndex(int slot)
-{
-	if(slot < 0 || slot >= GROUPMIT_POOL)
-		return -1;
-	return EntRefToEntIndex(i_GroupMit_Caster[slot]);
-}
-
-static void GroupMitigation_StopLoopFor(int caster)
-{
-	if(caster > 0 && f_GroupMit_NextSound[caster] != 0.0)
-	{
-		f_GroupMit_NextSound[caster] = 0.0;
-		AoeKit_LoopStop(caster, g_GroupMitSound);
 	}
 }
 
@@ -1238,22 +915,6 @@ static stock void GroupMitigation_Draw(int slot, int target, float center[3])
 		arrowPos[2] = pos[2] + 5.0;
 
 		float yaw = ArcTangent2(-dy, -dx) * (180.0 / 3.14159265);
-
-		if(g_GroupMitArrowDebug)
-		{
-			static const int dbgGreen[4] = {0, 255, 0, 255};
-			float pinTop[3], dirEnd[3];
-			pinTop[0] = arrowPos[0];
-			pinTop[1] = arrowPos[1];
-			pinTop[2] = arrowPos[2] + 60.0;
-			dirEnd[0] = arrowPos[0] - (dx / dist) * 80.0;
-			dirEnd[1] = arrowPos[1] - (dy / dist) * 80.0;
-			dirEnd[2] = arrowPos[2];
-			TE_SetupBeamPoints(arrowPos, pinTop, g_AoeKitLaser, -1, 0, 0, 0.1, 3.0, 3.0, 0, 0.0, dbgGreen, 0);
-			TE_SendToAll();
-			TE_SetupBeamPoints(arrowPos, dirEnd, g_AoeKitLaser, -1, 0, 0, 0.1, 3.0, 3.0, 0, 0.0, dbgGreen, 0);
-			TE_SendToAll();
-		}
 
 		if(!i_GroupMit_TetherArrowRef[slot][client])
 			i_GroupMit_TetherArrowRef[slot][client] = GroupMitigation_TetherArrowCreate(arrowPos, yaw, cr, cg, cb, 160);
@@ -1753,8 +1414,6 @@ void AoeKit_MapStart()
 		PrecacheSound(g_SpreadAOESound);
 	PrecacheSoundArray(g_SpreadAOESharedSounds);
 
-	if(!AOEKIT_FILL_DEBUG)
-		g_AoeKitFillDbgTimer = false;
 	g_AoeKitFillScaleWarned = false;
 
 	g_AoeKitFillCircleOk = AOEKIT_WANT_FILL && AoeKit_GateMaterial(AOEKIT_FILL_SPRITE_CIRCLE);
@@ -1779,20 +1438,6 @@ void AoeKit_MapStart()
 		g_AoeKitWatchdogUp = true;
 		CreateTimer(0.5, AoeKit_WatchdogThink, _, TIMER_REPEAT);
 	}
-
-#if defined AOEKIT_DEV_COMMANDS
-	if(!g_AoeKitCmdReg)
-	{
-		g_AoeKitCmdReg = true;
-		RegAdminCmd("sm_groupmit_test", GroupMitigation_TestCmd, ADMFLAG_ROOT, "spawn/cancel a test group mitigation marker: sm_groupmit_test [radius]");
-		RegAdminCmd("sm_groupmit_arrowoffset", GroupMitigation_ArrowOffsetCmd, ADMFLAG_ROOT, "live-tune tether arrow offset: sm_groupmit_arrowoffset x y [z]");
-		RegAdminCmd("sm_groupmit_arrowscale", GroupMitigation_ArrowScaleCmd, ADMFLAG_ROOT, "live-tune tether arrow scale: sm_groupmit_arrowscale <value>");
-		RegAdminCmd("sm_groupmit_arrowyaw", GroupMitigation_ArrowYawCmd, ADMFLAG_ROOT, "live-tune tether arrow in-plane rotation: sm_groupmit_arrowyaw <degrees>");
-		RegAdminCmd("sm_groupmit_arrowdebug", GroupMitigation_ArrowDebugCmd, ADMFLAG_ROOT, "toggle tether arrow debug beams (intended center pin + direction line)");
-		RegAdminCmd("sm_aoekit_filloffset", AoeKit_FillOffsetCmd, ADMFLAG_ROOT, "live-tune GLOBAL fill offsets: sm_aoekit_filloffset x y [z] [upFrac rightFrac]");
-		RegAdminCmd("sm_aoekit_filldebug", AoeKit_FillDebugCmd, ADMFLAG_ROOT, "show every fill's intended vs actual position: <0|1>");
-	}
-#endif
 }
 
 #define SPREADAOE_VULN_AMPLIFIES
