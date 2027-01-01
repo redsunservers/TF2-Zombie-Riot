@@ -127,6 +127,7 @@ static StringMap TierSwaps[DIFF_TIER_MAX];
 static KeyValues TierWaves[DIFF_TIER_MAX];
 static float TierHealth[DIFF_TIER_MAX];
 static char TierSet[32];
+static char TierFile[64];
 static const float TierDefaultLevel[DIFF_TIER_MAX] = {0.0, 0.5, 1.0, 2.0, 3.0};
 static bool CanReVote;
 static ArrayList MiniBosses;
@@ -2263,7 +2264,10 @@ public Action Waves_EndVote(Handle timer, int WhatWasMyCancel)
 				
 				strcopy(WhatModifierSetting, sizeof(WhatModifierSetting), vote.Name);
 				if(vote.Tier > DIFF_TIER_STANDARD)
+				{
+					Waves_LoadTierFile(vote.Tier);
 					Waves_SetDifficultyTier(vote.Tier);
+				}
 				
 				if(highest > 0)
 				{
@@ -3733,6 +3737,7 @@ static void Waves_ClearDifficultyTiers()
 		delete TierWaves[i];
 	}
 	TierSet[0] = 0;
+	TierFile[0] = 0;
 }
 
 static void Waves_ReadDifficultyTiers(KeyValues kv)
@@ -3742,6 +3747,7 @@ static void Waves_ReadDifficultyTiers(KeyValues kv)
 		return;
 
 	kv.GetString("set", TierSet, sizeof(TierSet));
+	kv.GetString("file", TierFile, sizeof(TierFile));
 
 	if(kv.GotoFirstSubKey())
 	{
@@ -3800,6 +3806,11 @@ static void Waves_ReadDifficultyTiers(KeyValues kv)
 
 static void Waves_CacheDifficultyTiers(KeyValues kv)
 {
+	char file[64];
+	kv.GetString("file", file, sizeof(file));
+	if(file[0])
+		Waves_CacheTierFile(file);
+
 	if(kv.GotoFirstSubKey())
 	{
 		char plugin[64];
@@ -5601,6 +5612,57 @@ void Waves_TrySpawnBarney()
 ArrayList Waves_GetRoundsArrayList()
 {
 	return Rounds[Rounds_Default];
+}
+
+static void Waves_LoadTierFile(int tier)
+{
+	if(!TierFile[0])
+		return;
+
+	char file[64], buffer[PLATFORM_MAX_PATH];
+	strcopy(file, sizeof(file), TierFile);
+	BuildPath(Path_SM, buffer, sizeof(buffer), CONFIG_CFG, file);
+	KeyValues kv = new KeyValues("Waves");
+	if(!kv.ImportFromFile(buffer))
+	{
+		LogError("[Config] difficulty_tiers names the file '%s', which could not be read - %s is played on the voted waves", file, DifficultyTierName[tier]);
+		delete kv;
+		return;
+	}
+
+	kv.DeleteKey("author_format");
+	kv.DeleteKey("author_npcs");
+	kv.DeleteKey("author_raid");
+	kv.DeleteKey("relay_send_start");
+	if(MusicSetup1.Valid() && kv.JumpToKey("music_setup"))
+	{
+		kv.GetString("file", buffer, sizeof(buffer));
+		kv.GoBack();
+		if(StrEqual(buffer, MusicSetup1.Path))
+			kv.DeleteKey("music_setup");
+	}
+
+	strcopy(LastWaveWas, sizeof(LastWaveWas), file);
+	Waves_SetupWaves(kv, false);
+	delete kv;
+}
+
+static void Waves_CacheTierFile(const char[] file)
+{
+	static bool inside;
+	if(inside)
+		return;
+
+	char buffer[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, buffer, sizeof(buffer), CONFIG_CFG, file);
+	KeyValues kv = new KeyValues("Waves");
+	if(kv.ImportFromFile(buffer))
+	{
+		inside = true;
+		Waves_CacheWaves(kv, true);
+		inside = false;
+	}
+	delete kv;
 }
 
 #include "modifiers.sp"

@@ -266,6 +266,7 @@ public void CombineOverlord_ClotThink(int iNPC)
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.10;
 	FT_ReflectThink(npc.index, npc.m_fbRangedSpecialOn && FusionTier() >= DIFF_TIER_ULTIMATE);
+	FT_ParryBarThink(npc.index, npc.m_flAngerDelay > npc.m_flNextRangedSpecialAttack ? npc.m_flAngerDelay : npc.m_flNextRangedSpecialAttack);
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
@@ -362,9 +363,9 @@ public void CombineOverlord_ClotThink(int iNPC)
 					npc.StopPathing();
 					
 					npc.AddGesture("ACT_WF_OVERLORD_ATTACK_PULSE");
-					npc.m_flRangedSpecialDelay = GetGameTime(npc.index) + 0.3;
+					npc.m_flRangedSpecialDelay = GetGameTime(npc.index) + FT_ParryTime(0.3);
 					npc.m_fbRangedSpecialOn = true;
-					npc.m_flReloadDelay = GetGameTime(npc.index) + 0.4;
+					npc.m_flReloadDelay = GetGameTime(npc.index) + 0.1 + FT_ParryTime(0.3);
 				}
 				if(npc.m_flRangedSpecialDelay < GetGameTime(npc.index))
 				{

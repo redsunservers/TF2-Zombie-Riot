@@ -6423,6 +6423,14 @@
 	{
 		"en"		"Ammo Vacuum uses mounted ammo"
 	}
+	"Always Show Bars"
+	{
+		"en"		"Always show bars"
+	}
+	"Only Show Targeted NPC Bars"
+	{
+		"en"		"Only show targeted NPC bars"
+	}
 	"Fire Sale Wave"
 	{
 		"en"		"Fire sale! Every Item is 10％ off in the store during this wave."

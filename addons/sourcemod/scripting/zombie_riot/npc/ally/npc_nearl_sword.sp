@@ -151,8 +151,11 @@ methodmap NearlSwordAbility < CClotBody
 		eyePitch[1] = GetRandomFloat(-180.0,180.0);
 		eyePitch[2] = 0.0;
 
-		SetVariantColor(view_as<int>({255, 215, 0, 175}));
-		AcceptEntityInput(npc.m_iTeamGlow, "SetGlowColor");
+		if(IsValidEntity(npc.m_iTeamGlow))
+		{
+			SetVariantColor(view_as<int>({255, 215, 0, 175}));
+			AcceptEntityInput(npc.m_iTeamGlow, "SetGlowColor");
+		}
 
 		SetEntityRenderMode(npc.m_iWearable1, RENDER_GLOW); //cool gold.
 		SetEntityRenderColor(npc.m_iWearable1, 255, 215, 0, 225);
@@ -247,8 +250,8 @@ public int NearlSword_HealthHud(NearlSwordAbility npc)
 	HealthColour[2] = 0;
 	if(Health <= MaxHealth)
 	{
-		HealthColour[0] = Health * 255  / MaxHealth;
-		HealthColour[1] = Health * 255  / MaxHealth;
+		HealthColour[0] = RoundToFloor(float(Health) * 255.0 / float(MaxHealth));
+		HealthColour[1] = HealthColour[0];
 		
 		HealthColour[0] = 255 - HealthColour[0];
 	}

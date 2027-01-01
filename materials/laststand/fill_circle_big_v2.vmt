@@ -1,0 +1,10 @@
+"Sprite"
+{
+	"$basetexture"		"laststand/fill_circle_big_v2"
+	"$spriteorientation"	"oriented"
+	"$spriteorigin"		"[ 0.50 0.50 ]"
+	"$translucent"		"1"
+	"$vertexcolor"		"1"
+	"$vertexalpha"		"1"
+	"$nocull"		"1"
+}

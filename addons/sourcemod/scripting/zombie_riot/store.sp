@@ -2800,6 +2800,28 @@ public void ReShowSettingsHud(int client)
 	}
 	menu2.AddItem("-89", buffer);
 
+	Format(buffer, sizeof(buffer), "%T", "Always Show Bars", client);
+	if(b_AlwaysShowCastBars[client])
+	{
+		Format(buffer, sizeof(buffer), "%s %s", buffer, "[X]");
+	}
+	else
+	{
+		Format(buffer, sizeof(buffer), "%s %s", buffer, "[ ]");
+	}
+	menu2.AddItem("-101", buffer);
+
+	Format(buffer, sizeof(buffer), "%T", "Only Show Targeted NPC Bars", client);
+	if(b_OnlyTargetCastBars[client])
+	{
+		Format(buffer, sizeof(buffer), "%s %s", buffer, "[X]");
+	}
+	else
+	{
+		Format(buffer, sizeof(buffer), "%s %s", buffer, "[ ]");
+	}
+	menu2.AddItem("-102", buffer);
+
 	Format(buffer, sizeof(buffer), "%T", "See Tutorial Again", client);
 	Format(buffer, sizeof(buffer), "%s", buffer);
 	menu2.AddItem("-95", buffer);
@@ -3243,6 +3265,22 @@ public int Settings_MenuPage(Menu menu, MenuAction action, int client, int choic
 				case -89:
 				{
 					b_AmmoVacuumMounted[client] = !b_AmmoVacuumMounted[client];
+					ReShowSettingsHud(client);
+				}
+				case -101:
+				{
+					b_AlwaysShowCastBars[client] = !b_AlwaysShowCastBars[client];
+					if(b_AlwaysShowCastBars[client])
+						b_OnlyTargetCastBars[client] = false;
+
+					ReShowSettingsHud(client);
+				}
+				case -102:
+				{
+					b_OnlyTargetCastBars[client] = !b_OnlyTargetCastBars[client];
+					if(b_OnlyTargetCastBars[client])
+						b_AlwaysShowCastBars[client] = false;
+
 					ReShowSettingsHud(client);
 				}
 				case -95:

@@ -2,7 +2,7 @@
 #pragma newdecls required
 
 #define TFW_KLAXON_SOUND	"mvm/mvm_cpoint_klaxon.wav"
-#define TFW_KLAXON_TIME		1.2
+#define TFW_ION_CAST_TIME	5.0
 static const float TFW_MassIonCooldown[DIFF_TIER_MAX] = {0.0, 30.0, 20.0, 20.0, 20.0};
 static const float TFW_MassIonExtraRadius[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 25.0, 50.0};
 static float TFW_MassIonNext[MAXENTITIES];
@@ -15,6 +15,11 @@ static const float TFW_MassIonFuseCut[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.0, 0.5}
 static float TFW_IonFuseCut;
 static const float TFW_BeamTurnExtra[DIFF_TIER_MAX] = {0.0, 0.0, 0.0, 0.0, 5.0};
 static int TFW_SelfRef[MAXENTITIES];
+#define TFW_BAR_Z			175.0
+#define TFW_BAR_LASER		0
+#define TFW_BAR_IONS		1
+#define TFW_BAR_SWORD		2
+static float TFW_LaserSpan[MAXENTITIES];
 
 
 static const char g_DeathSounds[][] = {
@@ -493,6 +498,7 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 	if(RaidModeTime < GetGameTime())
 	{
 		ForcePlayerLoss();
+		FT_SwordEnd(npc.index);
 		RaidBossActive = INVALID_ENT_REFERENCE;
 		NPCTalkMessage(npc.index, "{green}Xeno{default} virus too strong... to resist.. {crimson}join...{default}");
 		func_NPCThink[npc.index] = INVALID_FUNCTION;
@@ -509,6 +515,9 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 	npc.Update();
 
 	
+	if(FT_LastStandThink(npc.index))
+		return;
+
 	if(b_angered_twice[npc.index])
 	{
 		npc.m_flNextThinkTime = 0.0;
@@ -586,6 +595,9 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 	
 	npc.m_flNextThinkTime = GetGameTime(npc.index) + 0.10;
 	TFW_MassIonThink(npc);
+	TFW_BarThink(npc);
+	if(i_RaidGrantExtra[npc.index] >= 4)
+		FT_SwordBossThink(npc.index);
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
@@ -670,7 +682,7 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 				float flPitch = npc.GetPoseParameter(iPitch);
 				
 			//	ang[0] = clamp(ang[0], -44.0, 89.0);
-				npc.SetPoseParameter(iPitch, ApproachAngle(ang[0], flPitch, 10.0));
+				npc.SetPoseParameter(iPitch, ApproachAngle(TFW_BeamPitch(npc, ang[0]), flPitch, 10.0));
 			}
 			if(flDistanceToTarget < npc.GetLeadRadius()) {
 				
@@ -699,6 +711,7 @@ public void TrueFusionWarrior_ClotThink(int iNPC)
 					npc.m_bInKame = true;
 					TFW_BeamTurnLast[npc.index] = GetGameTime(npc.index);
 					Invoke_TrueFusionWarrior_Kameha(npc);
+					TFW_LaserBarStart(npc);
 				}
 			}
 			if(npc.m_bInKame)
@@ -1009,8 +1022,20 @@ public Action TrueFusionWarrior_OnTakeDamage(int victim, int &attacker, int &inf
 	}
 	if(!b_angered_twice[npc.index] && i_RaidGrantExtra[npc.index] == 6)
 	{
-		if(((ReturnEntityMaxHealth(npc.index)/20) >= GetEntProp(npc.index, Prop_Data, "m_iHealth")) || (RoundToCeil(damage) >= GetEntProp(npc.index, Prop_Data, "m_iHealth"))) //npc.Anger after half hp/400 hp
+		if((FT_CureLimit(npc.index) >= GetEntProp(npc.index, Prop_Data, "m_iHealth")) || (RoundToCeil(damage) >= GetEntProp(npc.index, Prop_Data, "m_iHealth"))) //npc.Anger after half hp/400 hp
 		{
+			switch(FT_LastStandHit(npc.index))
+			{
+				case 1:
+				{
+					damage = 0.0;
+					return Plugin_Handled;
+				}
+				case 2:
+				{
+					return Plugin_Changed;
+				}
+			}
 			b_ThisEntityIgnoredByOtherNpcsAggro[npc.index] = true; //Make allied npcs ignore him.
 
 			// never do ReviveAll within a damage hook
@@ -1023,6 +1048,7 @@ public Action TrueFusionWarrior_OnTakeDamage(int victim, int &attacker, int &inf
 			b_NpcIsInvulnerable[npc.index] = true;
 			GiveProgressDelay(20.0);
 			RemoveNpcFromEnemyList(npc.index);
+			FT_FightCured(npc.index);
 
 			StopSound(npc.index,SNDCHAN_STATIC,"weapons/physcannon/energy_sing_loop4.wav");
 			StopSound(npc.index, SNDCHAN_STATIC, "weapons/physcannon/energy_sing_loop4.wav");
@@ -1071,6 +1097,7 @@ public void TrueFusionWarrior_NPCDeath(int entity)
 	StopSound(entity, SNDCHAN_STATIC, "weapons/physcannon/energy_sing_loop4.wav");
 	StopSound(entity, SNDCHAN_STATIC, "weapons/physcannon/energy_sing_loop4.wav");
 	ExpidonsaRemoveEffects(entity);
+	FT_SwordEnd(entity);
 	
 	RaidBossActive = INVALID_ENT_REFERENCE;
 	
@@ -1133,6 +1160,8 @@ static Action TrueFusionWarrior_TBB_Tick(int client)
 		npc.m_bInKame = false;
 		return Plugin_Stop;
 	}
+
+	TFW_BeamLevel(npc);
 
 	if(InFusionTierSet())
 		TFW_BeamTelegraph(npc);
@@ -1555,6 +1584,8 @@ static void TFW_MassIonThink(TrueFusionWarrior npc)
 			return;
 
 		TFW_MassIonFire[npc.index] = 0.0;
+		CastBar_Stop(npc.index, TFW_BAR_IONS);
+		npc.AddGesture("ACT_MP_THROW");
 		TFW_MassIonPlace(npc);
 		if(tier >= DIFF_TIER_ULTIMATE)
 			TFW_MassIonSecond[npc.index] = GetGameTime() + 1.2;
@@ -1567,9 +1598,9 @@ static void TFW_MassIonThink(TrueFusionWarrior npc)
 		return;
 
 	TFW_MassIonNext[npc.index] = gameTime + TFW_MassIonCooldown[tier];
-	TFW_MassIonFire[npc.index] = GetGameTime() + TFW_KLAXON_TIME;
+	TFW_MassIonFire[npc.index] = GetGameTime() + TFW_ION_CAST_TIME;
 	EmitSoundToAll(TFW_KLAXON_SOUND);
-	npc.AddGesture("ACT_MP_THROW");
+	CastBar_Start(npc.index, "Mass Ionic Surge", TFW_ION_CAST_TIME, TFW_BAR_Z, _, TFW_BAR_IONS);
 }
 
 static void TFW_BeamTelegraph(TrueFusionWarrior npc)
@@ -1744,4 +1775,53 @@ static void TFW_BeamTurn(TrueFusionWarrior npc, float vecTarget[3])
 	if(elapsed > 0.2)
 		elapsed = 0.2;
 	npc.FaceTowards(vecTarget, (TFW_BEAM_TURN_RATE + TFW_BeamTurnExtra[FusionTier()]) * elapsed / 0.015);
+}
+
+static void TFW_LaserBarStart(TrueFusionWarrior npc)
+{
+	TFW_LaserSpan[npc.index] = fl_BEAM_DurationTime[npc.index] - GetGameTime(npc.index);
+	CastBar_StartManual(npc.index, "Viral Laser", TFW_BAR_Z, TFW_BAR_LASER);
+}
+
+static void TFW_BarThink(TrueFusionWarrior npc)
+{
+	if(CastBar_IsActive(npc.index, TFW_BAR_LASER))
+	{
+		if(!npc.m_bInKame || TFW_LaserSpan[npc.index] <= 0.0)
+			CastBar_Stop(npc.index, TFW_BAR_LASER);
+		else
+			CastBar_SetProgress(npc.index, 1.0 - ((fl_BEAM_DurationTime[npc.index] - GetGameTime(npc.index)) / TFW_LaserSpan[npc.index]), TFW_BAR_LASER);
+	}
+}
+
+void TFW_ForceCure(int entity)
+{
+	int attacker = entity;
+	int inflictor = entity;
+	int damagetype;
+	int weapon = -1;
+	float damage;
+	float force[3], spot[3];
+	TrueFusionWarrior_OnTakeDamage(entity, attacker, inflictor, damage, damagetype, weapon, force, spot, 0);
+}
+
+static float TFW_BeamPitch(TrueFusionWarrior npc, float pitch)
+{
+	if(!npc.m_bInKame || !InFusionTierSet())
+		return pitch;
+
+	if(pitch > 180.0)
+		pitch -= 360.0;
+
+	return pitch < 0.0 ? 0.0 : pitch;
+}
+
+static void TFW_BeamLevel(TrueFusionWarrior npc)
+{
+	if(!InFusionTierSet())
+		return;
+
+	int iPitch = npc.LookupPoseParameter("body_pitch");
+	if(iPitch >= 0 && npc.GetPoseParameter(iPitch) < 0.0)
+		npc.SetPoseParameter(iPitch, 0.0);
 }
