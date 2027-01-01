@@ -56,6 +56,7 @@ enum struct Wave
 	Enemy EnemyData;
 	int DangerLevel;
 	float RaidHealth;
+	float CopiesHealth;
 }
 
 enum struct Round
@@ -2539,6 +2540,15 @@ bool Waves_Progress(bool donotAdvanceRound = false,
 					{
 						multiBoss /= decrease;
 					}
+
+					if(wave.CopiesHealth > 0.0)
+					{
+						float copies = MultiGlobalEnemyBoss;
+						if(decrease > 1.0)
+							copies /= decrease;
+						if(copies > 1.0)
+							multiBoss *= (1.0 + ((copies - 1.0) * wave.CopiesHealth)) / copies;
+					}
 				}
 				
 				int Tempomary_Health = RoundToNearest(float(wave.EnemyData.Health) * multiBoss);
@@ -4033,6 +4043,7 @@ static int Waves_ReadWaveEntries(KeyValues kv, ArrayList list)
 					wave.DangerLevel = kv.GetNum("danger_level");
 					enemy.HudGiant = kv.GetNum("hud_giant");
 					wave.RaidHealth = kv.GetFloat("raid_health", 0.0);
+					wave.CopiesHealth = kv.GetFloat("copies_health", 0.0);
 					int PrioLevel = 0;
 					enemy.Priority = 0;
 					if(kv.GetNum("is_boss") > 0)
